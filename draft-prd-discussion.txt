@@ -1,0 +1,113 @@
+
+PRD: agent-rig — Portable AI Harness & Autonomous "Dark Factory" Control Plane
+
+Status: Draft v0.3 (Full Consolidated Reference for Peer Review & Refinement)
+Phase 1 Stack: Python & Node.js Repositories | pi Terminal & Claude Code (Subscription Auth)
+North Star: Level 5 "Dark Factory" — Unambiguous Spec/Ticket → Autonomous Execution → Verified PR
+
+1. Problem Statement & Core Goal
+
+AI coding agents (pi, Claude Code, Cursor, GitHub Copilot) accelerate code generation, but teams hit four structural roadblocks when moving from interactive chat to reliable autonomous delivery:
+1. Unbounded & Fragile Agent Loops: Agents claim completion with broken builds, burn tokens in infinite error loops, or weaken unit tests just to make CI pass.
+2. Context Rot: Long multi-file sessions degrade reasoning quality as verbose tool outputs, stack traces, and bloated instruction files crowd out active task state.
+3. Environment Drift & Host Risk: Switching across Python, Node.js, Java, Go, and Infra repos causes toolchain mismatches and exposes host secrets (.env, SSH keys).
+4. Client & Spec Fragmentation: Hooks, rules, and specs are duplicated across proprietary formats (.claude/settings.json, .cursor/hooks.json, pi extensions).
+Core Goal: Build agent-rig as a thin, language-agnostic control plane that separates the AI agent (the engine) from the execution sandbox, specs, guardrails, and verification loops (the harness)—starting as a local developer tool and scaling cleanly into a headless CI/CD Dark Factory.
+
+2. End-to-End System Architecture
+
+Hide Code
+Download diagram SVG
+ASCII
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 1. SPEC & CONTEXT LAYER (Checked into Target Repository)                │
+│    • .harness.yaml  ──▶ Runtime mode, guardrails, loop gates, retry cap │
+│    • AGENTS.md      ──▶ Slim (<150 lines) repo map & pointers           │
+│    • openspec/      ──▶ proposal.md, design.md, tasks.md (Spec-First)   │
+└────────────────────────────────────┬────────────────────────────────────┘
+                                     ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 2. CLIENT ADAPTERS (Generated via `rig sync`)                           │
+│    • Phase 1: `pi` Terminal (TS extension) & Claude Code (settings.json)│
+│    • Phase 3: Cursor (.cursor/hooks.json) & GitHub Copilot (hooks.json) │
+│    • Uses native Read/Edit/Grep/Bash tools + existing subscription auth │
+└────────────────────────────────────┬────────────────────────────────────┘
+                                     ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 3. CONTROL PLANE (`rig.py` — Loop, Context, Policy & MCP Bridge)        │
+│    • PreToolUse  ──▶ Path/command guardrails + test-tamper protection   │
+│    • PostToolUse ──▶ Fast lint/typecheck + truncated error injection    │
+│    • Stop Gate   ──▶ Test suite + OpenSpec check + retry cap (max 5)    │
+│    • Audit Log   ──▶ Appends structured telemetry to .harness-audit.jsonl│
+└────────────────────────────────────┬────────────────────────────────────┘
+                                     ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 4. EXECUTION SANDBOX (`rig exec` backed by `@devcontainers/cli`)        │
+│    • mode: "devcontainer" ──▶ Isolated Python 3.12 / Node 22 container  │
+│    • mode: "host"         ──▶ Direct laptop execution (Arch 1 fallback) │
+│    • (Optional Phase 3)   ──▶ `agentsh` inside container for syscall/net│
+└─────────────────────────────────────────────────────────────────────────┘
+Use code with caution.
+
+3. Core Engineering Practices Baked Into agent-rig
+
+
+A. Loop Engineering (Deterministic Self-Correction & Circuit Breakers)
+
+• Inner Loop (PostToolUse on Edit/Write): Runs sub-5s static checks (ruff check, tsc --noEmit) inside the target environment and injects stderr back into the model immediately so syntax/type errors never compound across files.
+• Outer Loop (Stop Verification Gate): Blocks the agent from terminating (decision: block) until the repo's full test command (pytest, npm test) and OpenSpec checklist pass.
+• Circuit Breaker (Max-Retry Cap): Tracks consecutive Stop failures in session state (default max 5 retries). If still failing, aborts cleanly and escalates a failure summary to the human instead of burning infinite tokens.
+• Macro Loop (rig run-spec): Iterates through multi-task specs (tasks.md) one task at a time, committing on green Stop gates and resetting context between tasks.
+• Anti-Cheating Test Guardrail: Configurable rule (allow_test_edits: false) in PreToolUse that prevents the agent from deleting or weakening existing test assertions to bypass the Stop gate.
+
+B. Context Engineering (Preventing Context Rot)
+
+• Slim, Hierarchical AGENTS.md (< 150 lines): Root AGENTS.md holds only build/test commands, architectural invariants, and pointers. Subdirectory AGENTS.md files load lazily only when working in those modules. rig sync symlinks CLAUDE.md -> AGENTS.md.
+• Pointer-Based Knowledge Retrieval: Detailed docs live in docs/ and are referenced by path in AGENTS.md so the agent's native Read tool pulls them on demand rather than bloating every prompt.
+• Log Truncation & Signal Filtering: rig hook caps failing test/linter output to the last ~100 relevant lines so verbose stack traces don't flood the context window.
+• Fresh Context Resets per Subtask: For multi-step features, rig run-spec checkpoints progress to git/disk after each task and spawns a clean agent session for the next task rather than relying solely on lossy context compaction.
+
+4. Ecosystem & Tool Integrations (How Everything Fits)
+
+1. Spec-Driven Development — OpenSpec (openspec/):
+	• How it integrates: OpenSpec provides structured feature artifacts (proposal.md, specs/, design.md, tasks.md) using native slash commands across pi, Claude Code, Cursor, and Copilot. agent-rig does not hard-couple to OpenSpec's CLI; instead, if an openspec/ folder exists, rig hook stop verifies that all checkboxes ([x]) in tasks.md are complete before allowing exit, and rig run-spec uses tasks.md to drive fresh-context task loops.
+2. Sandbox Lifecycle — @devcontainers/cli (MIT, Microsoft-backed):
+	• How it integrates: Manages devcontainer up and devcontainer exec for mode: devcontainer, leveraging standard .devcontainer/devcontainer.json files already familiar to enterprise teams while supporting mode: host via the same rig exec interface.
+3. Agent Engines & Clients — pi + Claude Agent SDK (+ Cursor/Copilot later):
+	• How it integrates: Phase 1 uses pi (via pi-claude-bridge) and Claude Code directly with existing subscription logins (no API key required). rig sync compiles .harness.yaml into thin client hooks so developers keep their preferred UI and native tools.
+4. External Context & Tools — MCP (Model Context Protocol):
+	• How it integrates: Repos can declare read-only MCP servers (Jira, internal docs, staging logs) inside .harness.yaml, which rig sync wires into client configs without bloating the core harness.
+5. Hardened Runtime Security (Optional Phase 3) — agentsh:
+	• How it integrates: Can be layered inside the Linux devcontainer later (SHELL=/usr/local/bin/agentsh) if enterprise security requires kernel-level syscall filtering and domain-level outbound network allowlisting.
+
+5. Architectural & Tool Trade-Offs (Pros & Cons Matrix)
+
+Use this matrix during peer review to validate where to draw boundaries and avoid over-engineering:
+
+Decision / Tool Choice	Pros	Cons / Risks	Mitigation / Refinement
+Thin Glue Harness (rig.py) vs. Custom Agent Framework	Zero reinvention of Read/Edit/Grep/Bash; inherits upstream improvements from pi and Claude Code automatically; ~200 lines to maintain.	Dependent on client hook lifecycles (PreToolUse, PostToolUse, Stop) behaving consistently across tools.	Keep hook payloads minimal (stdin JSON + exit codes) and test adapters via a small smoke-test suite.
+Dual-Mode Execution (host + devcontainer in one codebase)	Developers get instant startup (mode: host) on trusted single-language repos and full isolation (mode: devcontainer) when switching Python/Node/Java/Go stacks.	Two execution paths to test; Docker volume mounts (node_modules, .venv) can have I/O latency on macOS.	Use named Docker cache volumes (rig-npm-cache, rig-pip-cache) in .devcontainer.json templates.
+@devcontainers/cli vs. Docker Sandboxes (sbx) vs. Custom docker run	MIT open-source, zero vendor account login, works with Podman/Colima/Docker, and reuses standard enterprise devcontainer.json files.	Standard containers share the host kernel (weaker isolation than microVMs) and lack built-in domain egress allowlists.	Add agentsh inside the container in Phase 3 only if running untrusted repos requiring strict network egress rules.
+OpenSpec Integration (tasks.md driven)	Eliminates vague prompts; creates auditable specs before coding; works natively across pi, Claude, Cursor, and Copilot; enables fresh-context per-task resets.	Adds upfront spec-authoring overhead for tiny 1-line bug fixes; introduces a third-party convention to learn.	Make OpenSpec optional—bypass tasks.md checks for quick ad-hoc prompts, enforce it for multi-file features and Dark Factory runs.
+Fresh Context per Task (rig run-spec) vs. Single Long Session	Prevents context rot and reasoning degradation on 5–15 task features; creates clean per-task git commits for easy rollback.	Cold-start overhead per task; later tasks must re-read files touched by earlier tasks.	Keep AGENTS.md slim (<150 lines) and write brief handoff notes into tasks.md so each fresh session orientates in <5 seconds.
+Strict Stop Gate + Anti-Test-Tamper Guardrail	Eliminates "premature victory" and prevents the agent from deleting assertions to fake a green build.	Can stall if a legitimate feature requires updating an outdated unit test; burns tokens if tests fail due to environment issues.	Enforce a max-5 retry circuit breaker and allow explicit spec overrides (allow_test_edits: true) when refactoring tests intentionally.
+Claude Subscription Auth (Phase 1) vs. API Gateway (LiteLLM)	Zero extra API billing setup for Phase 1 pilot; works immediately with developers' existing Claude logins.	Tied to personal/seat subscription rate limits; not suitable for high-concurrency headless CI workers.	Keep ANTHROPIC_BASE_URL configurable via env vars so Phase 3 CI runners can switch to API keys or LiteLLM without code changes.
+
+5. Architectural & Tool Trade-Offs (Pros & Cons Matrix)Export to Sheets
+
+6. Phased Roadmap (From Local Harness to Dark Factory)
+
+• Phase 1 — Local Developer Harness (Weeks 1–2):
+	• rig init, rig sync, rig hook, rig exec supporting host and devcontainer modes on Python (ruff, pytest) and Node.js (tsc, npm test) repos with pi and Claude Code.
+• Phase 2 — Spec-Driven Macro Loop & Multi-Stack Templates (Weeks 3–4):
+	• Add OpenSpec tasks.md verification, rig run-spec (1 task = 1 fresh session + git commit), test-tamper protection, and Java/Go/Terraform devcontainer templates.
+• Phase 3 — Headless CI/CD "Dark Factory" & IDE Expansion (Weeks 5–8):
+	• Run agent-rig headlessly in CI triggered by issue labels, add read-only holdout acceptance tests invisible to the agent, output .harness-audit.jsonl compliance logs, open Draft PRs automatically, and extend rig sync to Cursor and GitHub Copilot.
+
+7. Open Questions for Peer Review & Refinement
+
+1. Scope Cut: For Phase 1, should we ship only pi + Claude Code + .harness.yaml + @devcontainers/cli and defer OpenSpec to Phase 2, or include tasks.md loop support from Day 1?
+2. Default Mode: Should new repos default to mode: devcontainer (safety first) or mode: host (speed first, opt-in container)?
+3. Test-Edit Policy: Should blocking edits to existing test files be on by default, or enabled only during autonomous/Dark Factory runs?
+4. Circuit Breaker Thresholds: Besides max 5 retries on Stop, do we want a hard wall-clock timeout (e.g., 15 minutes per task) to prevent runaway sessions?
+5. Dark Factory Acceptance Bar: What human sign-off gates (e.g., mandatory human code review on Draft PRs, minimum holdout test coverage) are required before trusting headless CI runs?

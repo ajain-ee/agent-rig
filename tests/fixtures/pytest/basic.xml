@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="2" skipped="2" tests="9" time="0.036" timestamp="2026-12-25T18:25:01.034219+05:30" hostname="localhost"><testcase classname="test_basic" name="test_pass" time="0.000" /><testcase classname="test_basic" name="test_fail" time="0.000"><failure message="assert 3 == 4&#10; +  where 3 = add(1, 2)">def test_fail():
+&gt;       assert add(1, 2) == 4
+E       assert 3 == 4
+E        +  where 3 = add(1, 2)
+
+test_basic.py:8: AssertionError</failure></testcase><testcase classname="test_basic" name="test_error" time="0.000"><error message="failed on setup with &quot;RuntimeError: fixture exploded&quot;">@pytest.fixture
+    def boom():
+&gt;       raise RuntimeError("fixture exploded")
+E       RuntimeError: fixture exploded
+
+test_basic.py:12: RuntimeError</error></testcase><testcase classname="test_basic" name="test_skip" time="0.000"><skipped type="pytest.skip" message="nope">/private/tmp/gen/proj/test_basic.py:17: nope</skipped></testcase><testcase classname="test_basic" name="test_xfail" time="0.000"><skipped type="pytest.xfail" message="known" /></testcase><testcase classname="test_basic" name="test_xpass" time="0.000" /><testcase classname="test_basic" name="test_xpass_strict" time="0.000"><failure message="[XPASS(strict)] strict">[XPASS(strict)] strict</failure></testcase><testcase classname="test_basic" name="test_param[1-2]" time="0.000" /><testcase classname="test_basic" name="test_param[3-4]" time="0.000" /></testsuite></testsuites>

@@ -1,0 +1,13 @@
+{
+  "allowed": [
+    {
+      "sandbox_id": "harness-20261226T000000Z-aabbccdd-verifier-1",
+      "host": "pypi.org:443",
+      "proxy_type": "forward-bypass",
+      "count": 2,
+      "first_seen": "2026-12-26T12:31:20.913878+05:30",
+      "last_seen": "2026-12-26T12:31:37.933575+05:30"
+    }
+  ],
+  "blocked": []
+}

@@ -1,0 +1,53 @@
+# baseline-cache Specification
+
+## Purpose
+TBD - created by archiving change s5-baseline-and-gate. Update Purpose after archive.
+## Requirements
+### Requirement: Baseline runs the checks on the base commit
+The system SHALL run every policy check once on the base commit in a fresh VM (clean base checkout, base lockfile install) and record each check's outcome in S2's `CheckOutcome` shape, including its duration.
+
+#### Scenario: Pre-existing failures recorded
+- **WHEN** two tests already fail on the base commit
+- **THEN** `baseline.json` lists them and they are not counted against the candidate later
+
+#### Scenario: Durations recorded
+- **WHEN** the baseline finishes
+- **THEN** each check's duration is stored so the gate can choose a timeout
+
+### Requirement: Cache key
+The system SHALL cache a baseline under a key made of the base SHA, the policy hash, the install command, the hidden-checks hash (a fixed value while hidden checks do not exist), and the tool versions (the `sbx` version and the sandbox image or template identity when available). A change to any part SHALL cause a new baseline run.
+
+#### Scenario: Same key, no re-run
+- **WHEN** a second run starts with the same base SHA, policy hash, install command and tool versions
+- **THEN** the cached baseline is used and no baseline VM is created
+
+#### Scenario: Policy change
+- **WHEN** the policy bytes at base differ
+- **THEN** the baseline runs again
+
+#### Scenario: Tool version change
+- **WHEN** the `sbx` version differs from the one recorded in the key
+- **THEN** the baseline runs again
+
+### Requirement: What is never cached
+The system SHALL NOT cache a baseline that S2 judges infra (a missing or unparseable report), whose install failed, or whose VM died. The run SHALL end `ESCALATE(infra)` instead.
+
+#### Scenario: Unparseable baseline report
+- **WHEN** a baseline check's declared JUnit file is missing
+- **THEN** the run is `ESCALATE(infra)` and no cache entry is written
+
+### Requirement: Cache storage is host-owned and safe
+The system SHALL write the cache from verified host-side data only, using the host file-safety module, SHALL write each entry atomically so a partial file is never readable, and SHALL ignore (and re-run over) an entry that is corrupt or does not parse. Each run SHALL also hold a copy as `baseline.json` in its run folder.
+
+#### Scenario: Corrupt entry
+- **WHEN** a cache file contains truncated JSON
+- **THEN** it is ignored, the baseline re-runs and the entry is replaced
+
+#### Scenario: Run folder copy
+- **WHEN** a run uses a cached baseline
+- **THEN** its run folder has a `baseline.json` equal to the cache entry
+
+#### Scenario: Symlinked cache path
+- **WHEN** the cache directory or entry is a symlink
+- **THEN** the write is refused
+

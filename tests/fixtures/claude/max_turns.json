@@ -1,0 +1,1 @@
+{"stop_reason": "tool_use", "session_id": "4509a82b-9e82-4451-a835-d04125959b04", "total_cost_usd": 0.0100646, "terminal_reason": "max_turns", "is_error": true, "num_turns": 2, "subtype": "error_max_turns", "api_error_status": null, "type": "result", "result": ""}

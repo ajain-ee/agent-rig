@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="0" skipped="0" tests="1" time="0.052" timestamp="2026-12-25T18:25:01.499806+05:30" hostname="localhost"><testcase classname="" name="test_broken" time="0.000"><error message="collection failure">test_broken.py:1: in &lt;module&gt;
+    this is not python
+    ^^^^
+E   NameError: name 'this' is not defined. Did you forget to import 'this'?</error></testcase></testsuite></testsuites>
