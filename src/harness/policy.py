@@ -69,6 +69,20 @@ class Sensors:
     semgrep: str | None = None
 
 
+RECIPE_MAX_FINGERPRINTS = 8
+RECIPE_MAX_NOTES = 2000
+
+
+@dataclass(frozen=True)
+class Recipe:
+    """The ``recipe:`` declaration (spec recipe-contract): a setup script and the facts around it."""
+
+    setup: str | None = None
+    window_inputs: tuple[str, ...] = ()
+    fingerprint: tuple[str, ...] = ()
+    notes: str | None = None
+
+
 @dataclass(frozen=True)
 class Policy:
     source: Source
@@ -83,6 +97,12 @@ class Policy:
     sensors: Sensors = Sensors()
     install: str | None = None
     root: str = "."
+    recipe: Recipe = Recipe()
+
+    @property
+    def setup_step(self) -> str | None:
+        """The effective setup: the ``install`` command, or the ``recipe.setup`` script path."""
+        return self.install or self.recipe.setup
 
 
 @dataclass(frozen=True)
@@ -238,6 +258,53 @@ def _install(data: Mapping[str, Any], errs: _Errors) -> str | None:
         return v
     errs.add("install", "expected a non-empty command string")
     return None
+
+
+def _relative_path(v: str) -> bool:
+    parts = v.split("/")
+    return not (v.startswith("/") or "\\" in v or "\x00" in v or ".." in parts)
+
+
+def _recipe(data: Mapping[str, Any], errs: _Errors) -> Recipe:
+    if "recipe" not in data:
+        return Recipe()
+    raw = data["recipe"]
+    if not isinstance(raw, dict):
+        errs.add("recipe", f"expected a mapping, got {type(raw).__name__}")
+        return Recipe()
+    _unknown(raw, ("setup", "window_inputs", "fingerprint", "notes"), "recipe", errs)
+    setup = None
+    if "setup" in raw:
+        v = raw["setup"]
+        if not isinstance(v, str) or not v.strip():
+            errs.add("recipe.setup", "expected a non-empty relative file path")
+        elif not _relative_path(v) or v.endswith("/") or posixpath.normpath(v) in (".", ".."):
+            errs.add("recipe.setup", "must be a relative file path inside the repo (no '..', no absolute path, "
+                                     "no backslash)")
+        else:
+            setup = posixpath.normpath(v)
+    inputs: tuple[str, ...] = ()
+    if "window_inputs" in raw:
+        inputs = _str_list(raw["window_inputs"], "recipe.window_inputs", errs)
+        for i, pat in enumerate(inputs):
+            if not _relative_path(pat):
+                errs.add(f"recipe.window_inputs[{i}]", f"pattern {pat!r} must be relative to the project root "
+                                                       "(no '..', no absolute path, no backslash)")
+    probes: tuple[str, ...] = ()
+    if "fingerprint" in raw:
+        probes = _str_list(raw["fingerprint"], "recipe.fingerprint", errs)
+        if len(probes) > RECIPE_MAX_FINGERPRINTS:
+            errs.add("recipe.fingerprint", f"{len(probes)} commands, over the limit of {RECIPE_MAX_FINGERPRINTS}")
+    notes = None
+    if "notes" in raw:
+        v = raw["notes"]
+        if not isinstance(v, str):
+            errs.add("recipe.notes", "expected a string")
+        elif len(v) > RECIPE_MAX_NOTES:
+            errs.add("recipe.notes", f"{len(v)} characters, over the limit of {RECIPE_MAX_NOTES}")
+        else:
+            notes = v
+    return Recipe(setup, inputs, probes, notes)
 
 
 def _opt_onoff(m: Mapping[str, Any], key: str, path: str, errs: _Errors) -> str | None:
@@ -430,8 +497,11 @@ def validate_policy(
         return None, tuple(errs.items)
 
     _unknown(data, ("sandbox", "checks", "network", "protected", "generated", "may_change",
-                    "paths", "sensors", "install", "root"), "", errs)
+                    "paths", "sensors", "install", "root", "recipe"), "", errs)
     install = _install(data, errs)
+    recipe = _recipe(data, errs)
+    if install and recipe.setup:
+        errs.add("install", "cannot be combined with recipe.setup: declare one setup step")
     root = _root(data, errs)
 
     sandbox = _opt_str(data, "sandbox", "", errs)
@@ -526,6 +596,8 @@ def validate_policy(
 
     if errs.items:
         return None, tuple(errs.items)
+    if recipe.setup:        # a may_change pattern cannot unprotect it: intake treats it as locked
+        protected = _dedupe(protected, (recipe.setup,))
     return (
         Policy(
             source=Source.DECLARED,
@@ -540,6 +612,7 @@ def validate_policy(
             sensors=sensors,
             install=install,
             root=root,
+            recipe=recipe,
         ),
         (),
     )
@@ -612,4 +685,8 @@ def load_policy(
     policy, errors = validate_policy(data, digest, tuple(task_may_change))
     if errors:
         return PolicyLoad("invalid", errors=errors, notice=notice)
+    from .recipe import check_recipe          # reads the script and the declared inputs at base
+    recipe_errors = check_recipe(root, base_sha, policy)
+    if recipe_errors:
+        return PolicyLoad("invalid", errors=recipe_errors, notice=notice)
     return PolicyLoad("declared", policy=policy, notice=notice)

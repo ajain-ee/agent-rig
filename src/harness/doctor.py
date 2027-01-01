@@ -196,15 +196,42 @@ def _install(facts: RepoFacts) -> Line:
     policy = facts.effective_policy
     if policy is None:
         return _line("repo", "install", Status.SKIP, "skipped: no checks")
-    if not policy.install:
+    if not policy.setup_step:
         return _line("repo", "install", Status.PASS, "no install step")
+    script = policy.recipe.setup
+    what = f"recipe script `{printable(script, 80)}`" if script else f"install `{printable(policy.install, 80)}`"
     if not policy.network_registries:
         return _line("repo", "install", Status.WARN,
-                     f"install `{printable(policy.install, 80)}` has no network.registries: it runs with the network "
-                     "closed, so a package download fails (403) unless the install works offline",
-                     "add `network:` with `registries: [pypi.org, files.pythonhosted.org]` (the hosts your install needs)")
-    return _line("repo", "install", Status.PASS,
-                 f"install `{printable(policy.install, 80)}` with the window open for {', '.join(policy.network_registries)}")
+                     f"{what} has no network.registries: it runs with the network "
+                     "closed, so a package download fails (403) unless the setup works offline",
+                     "add `network:` with `registries: [pypi.org, files.pythonhosted.org]` (the hosts your setup needs)")
+    detail = f"{what} with the window open for {', '.join(policy.network_registries)}"
+    recipe = _recipe_detail(facts, policy)
+    if recipe[0]:
+        return _line("repo", "install", Status.WARN, f"{detail}; {recipe[1]}",
+                     "fix the `recipe.window_inputs` patterns (relative to `root`), or remove the key")
+    return _line("repo", "install", Status.PASS, f"{detail}; {recipe[1]}" if recipe[1] else detail)
+
+
+def _recipe_detail(facts: RepoFacts, policy) -> tuple[bool, str]:
+    """(warn, text) for the recipe around the setup step: the inputs, the digest and the prelude version."""
+    from .gate.prelude import PRELUDE_VERSION
+    from .recipe import RecipeError, read_script, recipe_digest, resolve_inputs
+    recipe = policy.recipe
+    warn, parts = False, []
+    try:
+        script = read_script(facts.root, facts.base_sha, recipe.setup) if recipe.setup else None
+        found = resolve_inputs(facts.root, facts.base_sha, policy)
+    except RecipeError as exc:
+        return True, printable(exc.reason, 200)
+    empty = [p for p, hits in found.items() if not hits]
+    if empty:
+        warn = True
+        parts.append("window_inputs match no file at the base commit: " + ", ".join(printable(p, 60) for p in empty))
+    elif recipe.window_inputs:
+        parts.append(f"{sum(len(v) for v in found.values())} window input file(s)")
+    parts.append(f"recipe digest {recipe_digest(policy, script)[:12]}, prelude version {PRELUDE_VERSION}")
+    return warn, "; ".join(parts)
 
 
 def _lockfile(facts: RepoFacts) -> Line:

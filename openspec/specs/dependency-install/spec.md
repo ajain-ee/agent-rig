@@ -4,15 +4,19 @@
 TBD - created by archiving change s5-baseline-and-gate. Update Purpose after archive.
 ## Requirements
 ### Requirement: Install is an explicit phase before checks
-The system SHALL run the policy's `install` command in the VM as its own step before any check runs. Checks SHALL NOT be relied on to install dependencies. When no `install` command is declared or inferred, the phase SHALL be skipped and the checks SHALL run with the network closed.
+The system SHALL run the policy's setup step (the `install` command or the `recipe.setup` script) in the VM as its own step before any check runs, after the prelude and with the tree copied as `window-inputs` specifies. Checks SHALL NOT be relied on to install dependencies. When no setup step is declared or inferred, the phase SHALL be skipped and the checks SHALL run with the network closed.
 
 #### Scenario: Install runs first
-- **WHEN** a gate runs a policy that has an `install` command and two checks
-- **THEN** the install command finishes before either check starts
+- **WHEN** a gate runs a policy that has a setup step and two checks
+- **THEN** the setup step finishes before either check starts
 
 #### Scenario: No install command
-- **WHEN** the policy has no `install` command and none is inferred
+- **WHEN** the policy has no setup step and none is inferred
 - **THEN** no network rule is opened and the checks run directly
+
+#### Scenario: Prelude first
+- **WHEN** a setup step runs
+- **THEN** the prelude has finished before it starts
 
 ### Requirement: Network window for install only
 The system SHALL allow only the policy's `network.registries` for the duration of the install command. When it ends (whether it succeeded or not) the system SHALL remove those rules, SHALL restart the VM so that no process or connection from the window survives, and SHALL verify from inside the VM that a registry host is no longer reachable. If the check cannot confirm the network is closed, the run SHALL end `ESCALATE(infra)` before any check runs.
@@ -56,11 +60,23 @@ The baseline SHALL install from the base commit's lockfile. The gate SHALL insta
 - **THEN** it contains the clean base checkout plus the validated patch and nothing from the writer VM's disk
 
 ### Requirement: Lockfile change is reported, not blocked
-When the candidate's lockfile differs from the base lockfile, the system SHALL report a non-blocking `lockfile-changed` finding and SHALL NOT escalate for that reason alone.
+When the candidate changes a declared install input (a file matching `recipe.window_inputs`, relative to the project root), or, when the policy declares none, a lockfile from the fallback list, the system SHALL report a non-blocking `lockfile-changed` finding whose message names the changed input, and SHALL NOT escalate for that reason alone. A failed install after such a change SHALL be mapped as retryable, as before.
 
 #### Scenario: Agent adds a dependency
-- **WHEN** the patch changes `uv.lock`
+- **WHEN** the patch changes `uv.lock` and the policy declares no window inputs
 - **THEN** the result carries a `lockfile-changed` finding and the status is decided by the checks
+
+#### Scenario: Declared input changed
+- **WHEN** the policy declares `window_inputs: ["**/pom.xml"]` and the patch changes `core/pom.xml`
+- **THEN** the result carries a `lockfile-changed` finding naming `core/pom.xml`
+
+#### Scenario: Declared inputs replace the fallback
+- **WHEN** the policy declares `window_inputs: [go.mod]` and the patch changes only `go.sum`
+- **THEN** no `lockfile-changed` finding is produced for it
+
+#### Scenario: Install fails after an input change
+- **WHEN** a declared input changed and the gate's setup step fails
+- **THEN** the failure is retryable with an excerpt, not infra
 
 ### Requirement: Install failure mapping
 An install that fails during the baseline SHALL end the run `ESCALATE(infra)`, record the install command and the tail of its output, and SHALL NOT be cached. An install that fails during a gate SHALL be `ESCALATE(infra)` when the candidate lockfile equals the base lockfile (the base installed fine, so the cause is not the agent), and a retryable failure with an excerpt of the output when the lockfile changed.
@@ -105,4 +121,19 @@ When the lockfile has dependencies the VM cannot fetch (for example `ssh://` git
 #### Scenario: ssh git dependency
 - **WHEN** the lockfile has an `ssh://git@github.com/...` source and the install is plain `uv sync --frozen`
 - **THEN** the install fails, no key or token is present in the VM, and the run ends `ESCALATE(infra)`
+
+### Requirement: Blocked hosts are named after a failed check
+After the window has closed and the VM has restarted, the system SHALL record which hosts the sandbox log shows as blocked. When a check then fails, breaks or produces no report, and the log shows further blocked attempts, the system SHALL name those hosts (excluding sandbox-internal aliases and loopback) in the failure text as evidence that the recipe may be incomplete. It SHALL NOT change the verdict on that basis.
+
+#### Scenario: Check tried a host
+- **WHEN** a check fails and the log shows `proxy.example.org` blocked after the window closed
+- **THEN** the failure text names `proxy.example.org`
+
+#### Scenario: Internal aliases excluded
+- **WHEN** the only new blocked entries are `*.docker.internal` or loopback
+- **THEN** the failure text names no host
+
+#### Scenario: Passing check
+- **WHEN** a check passes while the log shows a blocked attempt
+- **THEN** the verdict is unchanged
 

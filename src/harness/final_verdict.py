@@ -102,7 +102,7 @@ def _findings(gate: dict, intake: dict) -> tuple[tuple[FindingView, ...], bool]:
             out.append(FindingView(kind, message, source, kind in MINOR_KINDS))
     lock = gate.get("lockfile_changed")
     if lock:
-        out.append(FindingView("lockfile-changed", f"lockfile changed: {lock}", "gate", True))
+        out.append(FindingView("lockfile-changed", f"install input changed (lockfile or declared window input): {lock}", "gate", True))
     covered = {f.check_id for f in out if f.kind == "per-test-comparison-unavailable"}
     for check_id, quality in sorted((result.get("evidence_quality") or {}).items()):
         if quality != PER_TEST and check_id not in covered:

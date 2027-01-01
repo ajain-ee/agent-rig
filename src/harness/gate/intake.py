@@ -210,18 +210,20 @@ def _git_env(repo: Path, tmp: Path) -> dict[str, str]:
 
 def prepare_candidate(repo: Path, base_sha: str, patch: bytes, *,
                       protected: Sequence[str] = (), generated: Sequence[str] = (),
-                      may_change: Sequence[str] = (), scanner: Scanner | None | str = "auto") -> Candidate:
+                      may_change: Sequence[str] = (), scanner: Scanner | None | str = "auto",
+                      locked: Sequence[str] = ()) -> Candidate:
     """Validate ``patch`` against ``base_sha`` and build the candidate tree.
 
     Raises :class:`PatchRejected`. ``scanner`` is a secret scanner, None for "not installed",
-    or ``"auto"`` to look for ``gitleaks`` on PATH.
+    or ``"auto"`` to look for ``gitleaks`` on PATH. A ``locked`` path is protected and ``may_change`` cannot
+    opt it out (the recipe's setup script).
     """
     if len(patch) > MAX_PATCH_BYTES:
         raise PatchRejected(f"patch is larger than {MAX_PATCH_BYTES // (1024 * 1024)} MiB", KIND_SIZE)
     tmp = Path(tempfile.mkdtemp(prefix="harness-intake-"))
     try:
         git = _Git(Path(repo), _git_env(Path(repo), tmp))
-        result = _build(git, base_sha, patch, protected, generated, may_change, scanner)
+        result = _build(git, base_sha, patch, protected, generated, may_change, scanner, locked)
         return Candidate(result, git, tmp)
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -229,7 +231,8 @@ def prepare_candidate(repo: Path, base_sha: str, patch: bytes, *,
 
 
 def _build(git: _Git, base_sha: str, patch: bytes, protected: Sequence[str],
-           generated: Sequence[str], may_change: Sequence[str], scanner) -> IntakeResult:
+           generated: Sequence[str], may_change: Sequence[str], scanner,
+           locked: Sequence[str] = ()) -> IntakeResult:
     try:
         base_commit = git.out("rev-parse", "--verify", f"{base_sha}^{{commit}}").decode().strip()
         base_tree = git.out("rev-parse", "--verify", f"{base_commit}^{{tree}}").decode().strip()
@@ -253,7 +256,7 @@ def _build(git: _Git, base_sha: str, patch: bytes, protected: Sequence[str],
             if c.new_mode == MODE_SYMLINK:
                 raise PatchRejected(f"symlink in patch: {c.path}", KIND_AGENT)
             is_protected = matches_any(protected_all, c.path)
-            opted_in = matches_any(may_change, c.path)
+            opted_in = matches_any(may_change, c.path) and c.path not in locked
             if is_protected and not opted_in:
                 restored.append(c.path)
                 continue
@@ -383,3 +386,9 @@ def store_intake(root: Path, run_rel: Path, n: int, patch: bytes, result: Intake
     """Keep ``patch-<n>.diff`` and ``intake-<n>.json`` in the run folder (host-safe writes)."""
     safefs.write_new(root, run_rel / f"patch-{n}.diff", patch)
     safefs.write_new(root, run_rel / f"intake-{n}.json", json.dumps(result.to_jsonable(), indent=2) + "\n")
+
+
+def forget_intake(root: Path, run_rel: Path, n: int) -> None:
+    """Remove what :func:`store_intake` wrote, so a gate that is retried can store it again."""
+    safefs.remove_file(root, run_rel / f"patch-{n}.diff")
+    safefs.remove_file(root, run_rel / f"intake-{n}.json")

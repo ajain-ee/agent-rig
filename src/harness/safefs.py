@@ -100,6 +100,15 @@ def write_new(root: Path, rel: str | PurePath, data: str | bytes, *, mode: int =
     return path
 
 
+def remove_file(root: Path, rel: str | PurePath) -> None:
+    """Delete a regular file under ``root`` if it exists. A symlink is removed, never followed."""
+    path = safe_path(root, rel)
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        pass
+
+
 def append_text(root: Path, rel: str | PurePath, text: str) -> Path:
     """Append ``text`` to a file (created if missing), flushing before return."""
     path = safe_path(root, rel)

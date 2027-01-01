@@ -32,6 +32,8 @@ def verbs(fake):
     for c in fake.calls:
         if "cat" in c and "/proc/sys/kernel/random/boot_id" in c:
             continue
+        if c[1] == "inspect":
+            continue
         if c[1] == "exec":
             if "-u" in c:
                 out.append("chown")
@@ -39,10 +41,12 @@ def verbs(fake):
                 out.append("probe")
             elif any(a.startswith("test ") for a in c):
                 out.append("check-empty")
+            elif c[-2:-1] == ["test"] or c[-3:-1] == ["test", "-e"]:
+                out.append("exists")
             else:
                 out.append("exec")
         elif c[1] == "policy":
-            out.append("allow" if c[2] == "allow" else "revoke")
+            out.append({"allow": "allow", "log": "log"}.get(c[2], "revoke"))
         else:
             out.append(c[1])
     return out
@@ -58,8 +62,8 @@ def test_order_copy_chown_allow_install_revoke_restart_probe_hidden(tmp_path):
     seq = allv[allv.index("create") + 1:]
     assert seq[:1] == ["check-empty"]
     body = seq[1:]
-    assert body == ["cp", "chown", "allow", "allow", "exec", "revoke", "revoke", "stop",
-                    "probe", "probe", "cp", "chown"]
+    assert body == ["exists", "cp", "exec", "chown", "allow", "allow", "exec", "revoke", "revoke", "stop",
+                    "probe", "probe", "log", "cp", "chown"]      # exec, chown: the prelude (apt wait, owned tree)
     assert res.install_ok and res.handle.boot_id != handle.boot_id
     assert fake.vms[NAME].owner == "agent" and "/work/hidden/h.py" in fake.vms[NAME].files
 

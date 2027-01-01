@@ -147,7 +147,8 @@ def run_loop(adapter, repo: Path, run, policy, baseline: Mapping, injector, vm: 
         # -- host pre-check ------------------------------------------------------------------------
         try:
             with check_patch(repo, run.base_sha, patch, protected=policy.protected, generated=policy.generated,
-                             may_change=may_change, scanner=None) as cand:
+                             may_change=may_change, scanner=None,
+                             locked=_locked(policy)) as cand:
                 changed, restored, diff_size = cand.result.changes, cand.result.restored, cand.result.diff_size
         except PatchRejected as exc:
             stop = _rejection(exc, n, limits, history, prev_failing)
@@ -224,6 +225,11 @@ def run_loop(adapter, repo: Path, run, policy, baseline: Mapping, injector, vm: 
         decide(n, "resume", "red", failing=sorted(failing), diff_size=diff_size)
 
 
+def _locked(policy) -> tuple[str, ...]:
+    recipe = getattr(policy, "recipe", None)
+    return (recipe.setup,) if recipe is not None and recipe.setup else ()
+
+
 def _record_gate(run, n: int, g) -> dict:
     """Write ``gate-<n>.json``: the engine's result and the gate's facts (findings feed S7's verdict)."""
     record = {
@@ -233,6 +239,8 @@ def _record_gate(run, n: int, g) -> dict:
         "intake_findings": [{"kind": f.kind, "message": f.message, "blocking": f.blocking}
                             for f in getattr(g.intake, "findings", ())],
         "lockfile_changed": getattr(g, "lockfile_changed", None),
+        "recipe_digest": getattr(g, "recipe_digest", None),
+        "image_identity": getattr(g, "image_identity", None),
         "reran": list(getattr(g, "reran", ())),
         "notes": list(getattr(g, "notes", ())),
     }

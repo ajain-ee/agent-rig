@@ -244,6 +244,8 @@ import json
 
 from harness.gate.baseline import BaselineCache, BaselineInfra, BaselineResult, baseline_key, stability_part
 from harness.gate.gate import runnable_checks
+from harness.gate.prelude import PRELUDE_VERSION
+from harness.recipe import build_spec
 from harness.verdict.types import CheckOutcome, TestResult, TestStatus
 
 
@@ -369,8 +371,10 @@ def test_a_cached_baseline_is_reused_and_creates_no_vm(repo_factory, tmp_path):
     from harness.sandbox.sbx import SbxAdapter
     tv = SbxAdapter(ctx.runner, sbx=ctx.sbx).tool_version()
     cache = BaselineCache(tmp_path / "store")
+    spec = build_spec(policy, facts.root, facts.base_sha)
     cache.put(baseline_key(facts.base_sha, policy.sha256, policy.install, tv, root=policy.root,
-                           stability=stability_part(runnable_checks(policy))),
+                           stability=stability_part(runnable_checks(policy)), recipe_digest=spec.digest,
+                           prelude_version=PRELUDE_VERSION),
               {"unit": outcome(tests=results_of(TestStatus.PASSED))})
     out = io.StringIO()
     vms_before = len([c for c in fake.calls if c[1] == "create"])

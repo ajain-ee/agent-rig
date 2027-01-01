@@ -13,7 +13,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Iterator
 
-from ..gate.prepare import PrepareSpec, install_excerpt, prepare
+from ..gate.prepare import install_excerpt, prepare
+from ..recipe import RecipeError, build_spec
 from ..policy import Policy
 from ..sandbox.base import SandboxAdapter, SandboxError, SandboxHandle, sandbox_name, sandbox_session
 from ..gate.intake import PatchRejected
@@ -44,9 +45,13 @@ def writer_vm(adapter: SandboxAdapter, run, policy: Policy, injector, repo: Path
             raise WriterSetupError(f"cannot build the writer's tree from {run.base_sha[:12]}: {exc}") from exc
         name = sandbox_name(run.run_id, WRITER_ROLE)
         with sandbox_session(adapter, name, network_allow=[injector.network_rule], agent="claude") as handle:
-            spec = PrepareSpec(install=policy.install, root=policy.root,
-                               registries=policy.network_registries, vm_dir=VM_DIR)
-            prep = prepare(adapter, handle, tree.path, spec)
+            try:
+                spec = build_spec(policy, repo, run.base_sha, vm_dir=VM_DIR)
+            except RecipeError as exc:
+                raise WriterSetupError(f"the recipe cannot be used: {exc.reason}") from exc
+            prep = prepare(adapter, handle, tree.path, spec, emit=getattr(run, "log", None))
+            if hasattr(run, "log"):
+                run.log("writer.vm", recipe_digest=spec.digest, image_identity=prep.image_identity)
             if not prep.install_ok:
                 raise WriterSetupError(
                     f"the writer's install failed: {install_excerpt(prep.install, prep.blocked_hosts)}")

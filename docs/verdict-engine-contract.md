@@ -42,7 +42,7 @@ Statuses are `passed`, `failed`, `error`, `skipped`. There is no `xfail` or `xpa
 - Pure helpers in `verdict/stability.py`: `stable_set`, `needs_more_runs` (two agreeing runs stop the probe; otherwise continue to `max_runs`), `unstable_reason`.
 
 ## Known limits
-- Replay of the five caddy reports (120 orderings: probe, gate run, one re-run) through this engine: false `disappeared` 0 (60 of 60 before), false blocks from flaky tests 10% with the default probe, against 7% in the S10 spike. The spike's script was not kept, so the gap is not explained; the remaining blocks are tests that pass in all probe runs and then fail in the gate run and the re-run (for example `TestReverseProxySNIPlaceHolder`, 2 failures in 5 runs). Use `go test -p 1` (a recipe choice) to remove them.
+- Replay of the five caddy reports (120 orderings: probe, gate run, one re-run) through this engine: false `disappeared` 0 (60 of 60 before), false blocks from flaky tests 10% with the default probe, against 7% in the S10 spike. The spike's script was not kept, so the gap is not explained; the remaining blocks are tests that pass in all probe runs and then fail in the gate run and the re-run (for example `TestReverseProxySNIPlaceHolder`, 2 failures in 5 runs). In the spike, running that check serially (`go test -p 1`) removed them; that is a check choice for the setup or repair agent, not a harness rule.
 - The 20% unstable threshold is a guess, tuned on real repos. Two identical probe runs can hide a rare flaker; raise `stability.min_runs` for such a check.
 - An exit-code-only check (no per-test report) is run once at baseline: there are no ids to compare.
 - `run_subset` results are not de-flaked.

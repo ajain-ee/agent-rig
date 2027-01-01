@@ -52,6 +52,7 @@ class VM:
     connections: list[str] = field(default_factory=list)   # open connections; survive a rule removal
     owner: str = "host"                                    # who owns copied-in files
     agent: str = "shell"                                   # the image it was created from
+    image_digest: str | None = None                        # what `sbx inspect` reports for the image
 
     def restart(self) -> None:
         self.boot_id = str(uuid.uuid4())
@@ -90,6 +91,8 @@ class FakeSbx:
         self.version_rc = 0
         self.diagnose_doc: dict | None = None   # sbx diagnose --json; None = not JSON
         self.policy_doc: dict | None = None     # sbx policy ls --json
+        self.image_digests: dict[str, str | None] = {"shell": "sha256:shell-image", "claude": "sha256:claude-image"}
+        self.apt = Behave()                     # what the prelude's apt wait does (not taken from the queue)
 
     # -- scripting ----------------------------------------------------------------
 
@@ -132,7 +135,7 @@ class FakeSbx:
         name = args[args.index("--name") + 1]
         if self.create_rc:
             return ProcResult(self.create_rc, b"", b"error: create failed\n")
-        self.vms[name] = VM(name, agent=args[-1])
+        self.vms[name] = VM(name, agent=args[-1], image_digest=self.image_digests.get(args[-1]))
         return ProcResult(0, b"", b"created\n")
 
     def _rm(self, args, input, timeout, max_bytes):
@@ -157,7 +160,10 @@ class FakeSbx:
         vm = self._vm(args[2])
         if vm is None:
             return self._missing(args[2])
-        return ProcResult(0, json.dumps({"name": vm.name, "state": vm.state}).encode())
+        doc = {"name": vm.name, "state": vm.state}
+        if vm.image_digest is not None:
+            doc["image_digest"] = vm.image_digest
+        return ProcResult(0, json.dumps(doc).encode())
 
     def _ls(self, args, input, timeout, max_bytes):
         rows = [{"name": v.name, "status": v.state} for v in self.vms.values()]
@@ -226,6 +232,15 @@ class FakeSbx:
         if cmd[:2] == ["chown", "-R"]:
             vm.owner = "agent"
             return ProcResult(0)
+        if cmd[:2] == ["test", "-e"]:
+            return ProcResult(0 if cmd[2] in vm.files else 1)
+        if cmd[:2] == ["sh", "-c"] and "cp -a" in cmd[2]:          # merge a scratch directory into a directory
+            scratch, dest = cmd[4], cmd[5].rstrip("/")
+            for path in [p for p in vm.files if p == scratch or p.startswith(scratch + "/")]:
+                kind = vm.files.pop(path)
+                if path != scratch:
+                    vm.files[dest + path[len(scratch):]] = kind
+            return ProcResult(0)
         if cmd[:2] == ["sh", "-c"] and "curl" in cmd[2]:
             host = cmd[2].split("https://")[1].split("/")[0]
             ok = host in vm.allows           # a new connection; open ones are separate
@@ -236,6 +251,9 @@ class FakeSbx:
         # the command under test, wrapped by `timeout -k G L ...`
         assert cmd[0] == "timeout" and cmd[1] == "-k", cmd
         inner = cmd[4:]
+        if inner[:2] == ["sh", "-c"] and "harness-prelude:apt-idle" in inner[2]:
+            self.clock.advance(self.apt.seconds)
+            return ProcResult(self.apt.rc, self.apt.out, self.apt.err)
         if inner and inner[0] == "claude":
             behave = self.claude(inner)
         else:
@@ -284,5 +302,14 @@ class FakeSbx:
         vm = self._vm(name)
         if vm is None:
             return self._missing(name)
-        vm.files[vm_path] = ("file", Path(src).read_bytes() if Path(src).is_file() else b"")
+        p = Path(src)
+        if p.is_file():
+            vm.files[vm_path] = ("file", p.read_bytes())
+            return ProcResult(0)
+        if vm_path in vm.files and vm.files[vm_path][0] == "dir":     # real `sbx cp` nests it (spike S12, 1.1)
+            vm_path = vm_path.rstrip("/") + "/" + p.name
+        vm.files[vm_path] = ("dir", b"")
+        for f in sorted(p.rglob("*")):
+            if f.is_file() and not f.is_symlink():
+                vm.files[f"{vm_path}/{f.relative_to(p).as_posix()}"] = ("file", f.read_bytes())
         return ProcResult(0)

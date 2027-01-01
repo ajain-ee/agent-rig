@@ -22,7 +22,7 @@ RUN_ID_RE = re.compile(r"^\d{8}T\d{6}Z-[0-9a-f]{8}$")
 EVENTS = frozenset(
     {"run.started", "policy.notice", "policy.loaded", "policy.invalid", "run.ended",
      "sandbox.creating", "sandbox.created", "sandbox.destroyed", "sandbox.destroy_failed", "sandbox.network_revoked", "sandbox.restarted", "sandbox.reattached",
-     "baseline.started", "baseline.cached", "baseline.ended", "baseline.check", "baseline.probe", "gate.started", "gate.check", "gate.ended",
+     "baseline.started", "baseline.cached", "baseline.ended", "baseline.check", "baseline.probe", "baseline.image-changed", "prelude.guard", "prelude.apt-timeout", "gate.vm", "writer.vm", "gate.started", "gate.check", "gate.ended",
      "injector.started", "injector.stopped", "injector.probe",
      "writer.started", "writer.session", "writer.reattached", "writer.patch", "loop.decision", "loop.ended",
      "branch.built", "branch.failed"}

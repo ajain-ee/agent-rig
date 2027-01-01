@@ -11,6 +11,7 @@ import re
 import subprocess
 import threading
 import time
+import uuid
 from pathlib import Path
 from typing import Callable, Sequence
 
@@ -406,10 +407,49 @@ class SbxAdapter:
             raise CopyError(f"host path does not exist: {src}")
         if not vm_dest.startswith("/") or "\x00" in vm_dest:
             raise CopyError(f"VM path must be absolute: {vm_dest!r}")
+        if src.is_dir() and not src.is_symlink() and self._exists(handle, vm_dest):
+            self._merge_dir(handle, src, vm_dest)
+            return
+        self._cp_in(handle, src, vm_dest)
+
+    def _cp_in(self, handle: SandboxHandle, src: Path, vm_dest: str) -> None:
         res = self._call("cp", str(src), f"{handle.name}:{vm_dest}")
         if res.returncode != 0:
             raise CopyError(f"sbx cp into {handle.name} failed ({res.returncode}): {_text(res.stderr)}",
                             res.returncode)
+
+    def _exists(self, handle: SandboxHandle, vm_path: str) -> bool:
+        res = self._call("exec", handle.name, "--", "test", "-e", vm_path)
+        if res.returncode not in (0, 1):
+            raise CopyError(f"cannot inspect {vm_path} in {handle.name} ({res.returncode}): {_text(res.stderr)}",
+                            res.returncode)
+        return res.returncode == 0
+
+    _MERGE = 'cp -a --no-preserve=ownership "$1"/. "$2"/ && rm -rf "$1"'
+
+    def _merge_dir(self, handle: SandboxHandle, src: Path, vm_dest: str) -> None:
+        """``sbx cp`` of a directory onto an existing one nests it (``/work/<name>``) or does nothing (spike S12, 1.1).
+
+        So the directory goes to a fresh scratch path and is merged in the VM; the caller owns the result with
+        :meth:`chown_tree` as after any copy.
+        """
+        scratch = f"/tmp/harness-merge-{uuid.uuid4().hex[:12]}"
+        self._cp_in(handle, src, scratch)
+        res = self._call("exec", "-u", "root", handle.name, "--", "sh", "-c", self._MERGE, "sh", scratch, vm_dest)
+        if res.returncode != 0:
+            raise CopyError(f"merge into {vm_dest} in {handle.name} failed ({res.returncode}): {_text(res.stderr)}",
+                            res.returncode)
+
+    def image_identity(self, handle: SandboxHandle) -> str | None:
+        """``image_digest`` from ``sbx inspect --format json`` (spike S12, 1.2); None when it is not reported."""
+        try:
+            res = self._call("inspect", handle.name, "--format", "json")
+            if res.returncode != 0:
+                return None
+            value = json.loads(res.stdout).get("image_digest")
+        except (SandboxError, ValueError, AttributeError):
+            return None
+        return value if isinstance(value, str) and value.strip() else None
 
     _PRECHECK = ('p=$1; if [ -L "$p" ]; then echo link; elif [ -f "$p" ]; then echo "file $(stat -c %s "$p")"; '
                  'elif [ -e "$p" ]; then echo other; else echo absent; fi')
