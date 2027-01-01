@@ -7,6 +7,7 @@ import pytest
 
 from conftest import git, make_patch, write_files
 from fakesbx import Behave, FakeSbx
+from hostcat import approve, open_gate
 from harness import runstore
 from harness.gate.baseline import BaselineCache, run_baseline
 from harness.gate.checks import RunnableCheck
@@ -42,6 +43,7 @@ def env(repo_factory, tmp_path):
     e = E()
     e.repo, e.sha, e.tmp, e.fake = repo, sha, tmp_path, fake
     e.adapter = SbxAdapter(fake, clock=fake.clock)
+    approve(tmp_path / "home")
     e.run = runstore.start_run(tmp_path / "home", "task", sha, repo)
     spec = CheckSpec(id="unit", junit="unit.xml")
     e.policy = Policy(Source.DECLARED, "p" * 64, checks=(PolicyCheck(spec, "pytest"),))
@@ -210,6 +212,7 @@ def test_lockfile_change_that_installs_is_judged_by_the_checks(env):
 def test_a_baseline_from_run_baseline_feeds_the_gate(env, tmp_path):
     env.fake.then(Behave(), writes(OK), Behave(), writes(OK))        # two probe runs
     cache = BaselineCache(tmp_path / "cache")
+    approve(tmp_path / "home2")
     base = run_baseline(env.adapter, env.repo, runstore.start_run(tmp_path / "home2", "t", env.sha, env.repo),
                         env.policy, runnable_checks(env.policy), cache, tool_versions="v")
     env.fake.then(Behave(), writes(OK))

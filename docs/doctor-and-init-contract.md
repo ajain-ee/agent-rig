@@ -71,3 +71,12 @@ Reads `HEAD` only (tree listing, then file contents), never the working tree, ex
 - `init` proposes one check (`unit`) and no `protected`, `generated`, `paths`, `sensors` or `may_change`; defaults apply.
 - A `root:` other than `.` is read by `doctor`, but `init` proposes root `.` only.
 - Not run on a repository other than this one and the fixture yet (task 8.3).
+
+## Host catalog lines (S13a)
+
+`doctor` adds a `catalog:` section from files only (no network, no VM): `catalog` (exists and parses; WARN when missing
+or invalid while the policy lists hosts), `permissions` (WARN when group/world-writable), `hosts` (each unapproved
+policy host with the entries to add), `multi-tenant` (hosts in use; the window is a mitigation, not a guarantee),
+`kit hosts` (the eight always-open hosts) and `probe` (the closed-network probe covers the opened hosts, not the kit
+hosts). `init` prints the catalog path and the entries its policy needs; it never writes `hosts.yaml` or `hosts/`.
+See `docs/host-catalog-contract.md`.

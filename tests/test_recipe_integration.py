@@ -6,6 +6,7 @@ Opt in: HARNESS_SBX_TESTS=1. Needs network for the install window (PyPI).
 import pytest
 
 from conftest import commit_all, git, make_repo
+from hostcat import approve, open_gate
 from harness import recipe as recipe_mod
 from harness.gate.intake import materialize_commit
 from harness.gate.prepare import prepare
@@ -42,7 +43,7 @@ def test_only_the_declared_inputs_are_present_during_the_window_and_the_rest_arr
     sha = git(repo, "rev-parse", "HEAD")
     policy = Policy(Source.DECLARED, "p" * 64, network_registries=("pypi.org", "files.pythonhosted.org"),
                     recipe=Recipe(".harness/setup.sh", ("requirements.txt",), ("uv --version",)))
-    spec = recipe_mod.build_spec(policy, repo, sha)
+    spec = recipe_mod.build_spec(policy, repo, sha, hosts=open_gate(tmp_path / "home"))
     tree = tmp_path / "tree"
     tree.mkdir()
     materialize_commit(repo, sha, tree)

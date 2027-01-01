@@ -2,7 +2,6 @@
 
 ## Purpose
 From change init-discover.
-
 ## Requirements
 ### Requirement: Discovery reads only the base commit
 Discovery SHALL read the repository's declared steps from the base commit through the bounded repo reader, and SHALL NOT read the working tree. Sources are `Justfile`, `Makefile`, `.github/workflows/*.yml|yaml`, `tox.ini` and `.pre-commit-config.yaml`. Each file SHALL be limited to 1 MiB, and at most 20 such files SHALL be read.
@@ -53,7 +52,7 @@ Unless `--no-model` is given, discovery SHALL run one Claude session in a sandbo
 - **THEN** no VM, injector or session is started and no model tokens are spent
 
 ### Requirement: Guards on the proposal
-The proposal SHALL contain only the keys `checks`, `install`, `network` (with only `registries`) and `root`. Any other top-level key SHALL make the proposal invalid. A check whose command is `true`, `:`, `exit 0`, only `echo`, or ends with `|| true` or `; true` SHALL be rejected. A `pytest` check that uses `-k`, `--deselect`, `--ignore`, `--ignore-glob`, `--lf` or `-x` SHALL be kept with a warning comment naming the flag. A registry host not in the default set and not named in a source file SHALL be dropped with a note. A proposal SHALL contain at most 8 checks.
+The proposal SHALL contain only the keys `checks`, `install`, `network` (with only `registries`) and `root`. Any other top-level key SHALL make the proposal invalid. A check whose command is `true`, `:`, `exit 0`, only `echo`, or ends with `|| true` or `; true` SHALL be rejected. A `pytest` check that uses `-k`, `--deselect`, `--ignore`, `--ignore-glob`, `--lf` or `-x` SHALL be kept with a warning comment naming the flag. A registry host that the host catalog does not approve SHALL be dropped with a note that names it. Being a default host, or being named in a source file, SHALL NOT keep a host. With no catalog every host SHALL be dropped, and the note SHALL say where the catalog goes and what to add. A proposal SHALL contain at most 8 checks.
 
 #### Scenario: Forbidden key
 - **WHEN** the proposal contains `protected: [tests/]`
@@ -66,6 +65,18 @@ The proposal SHALL contain only the keys `checks`, `install`, `network` (with on
 #### Scenario: Test exclusion warned
 - **WHEN** the unit check runs `pytest -k "not slow"`
 - **THEN** the check is kept and a comment says the command skips tests because of `-k`
+
+#### Scenario: Hostile source names its own host
+- **WHEN** a source file names `evil.example` and the proposal lists it under `network.registries`
+- **THEN** the host is dropped with a note naming it, because the catalog does not approve it
+
+#### Scenario: Default host not in the catalog
+- **WHEN** the proposal lists `pypi.org` and the catalog does not approve it
+- **THEN** the host is dropped with a note, and the proposal carries no hosts it could not use
+
+#### Scenario: No catalog
+- **WHEN** no catalog exists
+- **THEN** the proposal has no hosts, and a note gives the catalog path and the entries to add
 
 ### Requirement: The proof loop runs the real baseline
 After a proposal passes the policy parser and the guards, discovery SHALL run the real baseline in a VM through the same code as `harness run`, and SHALL classify each check as `ok`, `already-failing`, `cannot-run`, `no-tests` or `too-fast`. If any check is `cannot-run` or `no-tests` and retries remain, it SHALL resume the model session with a message built only from host-computed facts, at most twice. The run folder SHALL have outcome `diagnosed`.
@@ -100,3 +111,4 @@ Each live check, each commented-out check and each not-proposed item SHALL have 
 #### Scenario: Source named
 - **WHEN** the `lint` check came from the `Justfile` recipe `lint`
 - **THEN** its comment names `Justfile` and the recipe, and says it gives exit-code evidence only
+

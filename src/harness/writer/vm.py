@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Iterator
 
 from ..gate.prepare import install_excerpt, prepare
+from ..hosts import HostGate
 from ..recipe import RecipeError, build_spec
 from ..policy import Policy
 from ..sandbox.base import SandboxAdapter, SandboxError, SandboxHandle, sandbox_name, sandbox_session
@@ -46,7 +47,7 @@ def writer_vm(adapter: SandboxAdapter, run, policy: Policy, injector, repo: Path
         name = sandbox_name(run.run_id, WRITER_ROLE)
         with sandbox_session(adapter, name, network_allow=[injector.network_rule], agent="claude") as handle:
             try:
-                spec = build_spec(policy, repo, run.base_sha, vm_dir=VM_DIR)
+                spec = build_spec(policy, repo, run.base_sha, hosts=HostGate.for_run(run), vm_dir=VM_DIR)
             except RecipeError as exc:
                 raise WriterSetupError(f"the recipe cannot be used: {exc.reason}") from exc
             prep = prepare(adapter, handle, tree.path, spec, emit=getattr(run, "log", None))

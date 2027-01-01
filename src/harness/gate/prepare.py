@@ -43,6 +43,10 @@ class NetworkNotClosed(SandboxError):
     """A window host is still reachable after revoke and restart (maps to ESCALATE(infra))."""
 
 
+class WindowNotAuthorised(SandboxError):
+    """A window was asked for by a spec that was not checked against the host catalog (spec host-catalog)."""
+
+
 class WindowInputsTooBroad(SandboxError):
     """The declared window inputs match too many files in the tree being copied."""
 
@@ -59,6 +63,7 @@ class PrepareSpec:
     window_inputs: tuple[str, ...] = ()
     fingerprint: tuple[str, ...] = ()
     digest: str = ""
+    hosts_checked: bool = False              # set only by ``recipe.build_spec`` after the host catalog approved the hosts
 
     @property
     def workdir(self) -> str:
@@ -116,9 +121,12 @@ class PrepareResult:
 def prepare(adapter: SandboxAdapter, handle: SandboxHandle, tree_dir: Path, spec: PrepareSpec, *,
             hidden: Sequence[tuple[Path, str]] = (), emit=None) -> PrepareResult:
     """Make ``handle`` ready to run checks. Raises :class:`SandboxError` (infra) on adapter trouble."""
+    windowed = bool(spec.has_setup and spec.registries)
+    if windowed and not spec.hosts_checked:
+        raise WindowNotAuthorised("the hosts of this environment spec were not checked against the host catalog, so "
+                                  "no network window is opened (build the spec with recipe.build_spec)")
     _require_absent(adapter, handle, spec.vm_dir)
     identity = _identity(adapter, handle)
-    windowed = bool(spec.has_setup and spec.registries)
     staged = windowed and bool(spec.window_inputs)          # only declared inputs are in the VM while the window is open
 
     if staged:

@@ -12,7 +12,7 @@ from . import safefs
 from .gate.baseline import BaselineCache, BaselineInfra, BaselineUnstable, run_baseline
 from .gate.gate import GateInfra, ImageMismatch, run_gate, runnable_checks
 from .gate.intake import forget_intake
-from .recipe import RecipeError
+from .recipe import HostsNotApproved, RecipeError
 from .injector import InjectorUnreachable, model_injector
 from .injector.credential import CredentialError
 from .loop import LoopOutcome, run_loop
@@ -84,6 +84,8 @@ def execute(run, policy, task: str, may_change: tuple[str, ...], repo: Path, sto
                                    ensure_vm=ensure_ready, gate=guard.gate)
                 _record_network(adapter, run, vm)
                 return outcome
+    except HostsNotApproved as exc:
+        return LoopOutcome(OUTCOME_ESCALATE, "host-not-approved", exc.reason, None, 0, (f"0: {exc.reason}",))
     except RecipeError as exc:
         return LoopOutcome(OUTCOME_ESCALATE, "bad-policy", exc.reason, None, 0, (f"0: {exc.reason}",))
     except BaselineUnstable as exc:

@@ -7,6 +7,7 @@ from textwrap import dedent
 import pytest
 
 from conftest import commit_all, git, make_patch
+from hostcat import approve, open_gate
 from harness import policy as pol
 from harness import recipe as recipe_mod
 from harness.gate import prelude
@@ -111,12 +112,12 @@ def test_a_declared_input_is_an_ordinary_change(repo_factory, tmp_path):
 
 # -- recipe-contract: the script at the base commit ----------------------------------------------
 
-def test_the_base_commit_bytes_are_read_not_the_working_tree(repo_factory):
+def test_the_base_commit_bytes_are_read_not_the_working_tree(repo_factory, tmp_path):
     repo = recipe_repo(repo_factory)
     sha = git(repo, "rev-parse", "HEAD")
     (repo / ".harness/setup.sh").write_text("#!/bin/sh\nworking tree\n")
     assert read_script(repo, sha, ".harness/setup.sh") == SCRIPT.encode()
-    assert build_spec(load(repo).policy, repo, sha).script == SCRIPT.encode()
+    assert build_spec(load(repo).policy, repo, sha, hosts=open_gate(tmp_path)).script == SCRIPT.encode()
 
 
 def test_a_missing_script_fails_loading_naming_the_path(repo_factory):
@@ -179,28 +180,28 @@ def test_an_install_line_has_a_digest_of_its_own(monkeypatch):
     assert recipe_digest(p, None) != d
 
 
-def test_one_builder_gives_every_vm_the_same_digest(repo_factory):
+def test_one_builder_gives_every_vm_the_same_digest(repo_factory, tmp_path):
     repo = recipe_repo(repo_factory)
     sha = git(repo, "rev-parse", "HEAD")
     p = load(repo).policy
-    assert build_spec(p, repo, sha).digest == build_spec(p, repo, sha, vm_dir="/work").digest != ""
+    assert build_spec(p, repo, sha, hosts=open_gate(tmp_path)).digest == build_spec(p, repo, sha, hosts=open_gate(tmp_path), vm_dir="/work").digest != ""
 
 
-def test_an_install_only_policy_runs_its_command_unchanged(repo_factory):
+def test_an_install_only_policy_runs_its_command_unchanged(repo_factory, tmp_path):
     repo = repo_factory({".harness.yaml": CHECK + "install: make deps\nnetwork: {registries: [pypi.org]}\n"})
-    spec = build_spec(load(repo).policy, repo, git(repo, "rev-parse", "HEAD"))
+    spec = build_spec(load(repo).policy, repo, git(repo, "rev-parse", "HEAD"), hosts=open_gate(tmp_path))
     assert (spec.install, spec.script, spec.window_inputs, spec.registries) == ("make deps", None, (), ("pypi.org",))
 
 
-def test_a_missing_script_at_build_time_is_a_recipe_error(repo_factory):
+def test_a_missing_script_at_build_time_is_a_recipe_error(repo_factory, tmp_path):
     repo = recipe_repo(repo_factory)
     p = load(repo).policy
     sha = git(repo, "rev-parse", "HEAD")
     git(repo, "rm", "-q", ".harness/setup.sh")
     git(repo, "commit", "-q", "-m", "rm")
     with pytest.raises(RecipeError, match="setup.sh"):
-        build_spec(p, repo, git(repo, "rev-parse", "HEAD"))
-    assert build_spec(p, repo, sha).script
+        build_spec(p, repo, git(repo, "rev-parse", "HEAD"), hosts=open_gate(tmp_path))
+    assert build_spec(p, repo, sha, hosts=open_gate(tmp_path)).script
 
 
 # -- environment-prelude: declarations -----------------------------------------------------------

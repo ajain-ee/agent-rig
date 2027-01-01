@@ -7,6 +7,7 @@ import pytest
 
 from conftest import git, make_patch
 from fakesbx import Behave, FakeSbx
+from hostcat import approve, open_gate
 from harness import orchestrate, runstore
 from harness import recipe as recipe_mod
 from harness.gate import baseline as baseline_mod
@@ -56,6 +57,7 @@ def env(repo_factory, tmp_path):
         e.adapter = SbxAdapter(fake, clock=fake.clock)
         e.policy = load_policy(repo, sha).policy
         e.cache = BaselineCache(tmp_path / "cache")
+        approve(tmp_path / "home", "proxy.golang.org")
         e.new_run = lambda: runstore.start_run(tmp_path / "home", "task", sha, repo)
         e.run = e.new_run()
         return e
@@ -124,7 +126,7 @@ def test_the_cache_key_names_the_recipe_digest_and_the_prelude_version():
 def test_a_script_only_change_is_a_new_baseline(env, repo_factory):
     e = env(SETUP)
     other = env(SETUP, **{".harness/setup.sh": "#!/bin/sh\necho changed\n"})
-    d1, d2 = (recipe_mod.build_spec(x.policy, x.repo, x.sha).digest for x in (e, other))
+    d1, d2 = (recipe_mod.build_spec(x.policy, x.repo, x.sha, hosts=open_gate(x.tmp / "home", "proxy.golang.org")).digest for x in (e, other))
     assert e.policy.sha256 == other.policy.sha256 and d1 != d2
     assert baseline_key("a" * 40, "p", None, "v", recipe_digest=d1).key() != baseline_key(
         "a" * 40, "p", None, "v", recipe_digest=d2).key()
@@ -233,7 +235,7 @@ def test_the_gate_records_the_digest_and_the_image(env):
     base = baseline(e)
     e.fake.then(*probe_round()[:3], writes())
     g = gate(e, baseline_outcomes=base.outcomes)
-    digest = recipe_mod.build_spec(e.policy, e.repo, e.sha).digest
+    digest = recipe_mod.build_spec(e.policy, e.repo, e.sha, hosts=open_gate(e.tmp / "home", "proxy.golang.org")).digest
     assert g.recipe_digest == digest and g.image_identity == "sha256:shell-image"
     vm = [x for x in events(e.run) if x["event"] == "gate.vm"]
     assert vm and vm[0]["recipe_digest"] == digest

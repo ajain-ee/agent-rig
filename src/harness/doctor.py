@@ -303,6 +303,51 @@ def repo_layer(facts: RepoFacts) -> list[Line]:
     return lines + ([size] if size else [])
 
 
+# -- host catalog layer (spec host-catalog): files only, no network, no VM -------------------------------------
+
+def catalog_layer(facts: RepoFacts, store_root: Path) -> list[Line]:
+    """What the host catalog means for this repository's policy, and the always-open kit hosts."""
+    from . import hosts as hosts_mod
+    load = hosts_mod.load_catalog(store_root)
+    policy = facts.effective_policy if facts.has_commit else None
+    needed = tuple(policy.network_registries) if policy is not None and (
+        policy.install or policy.recipe.setup) else ()
+    lines: list[Line] = []
+    path = load.path
+    if load.ok:
+        lines.append(_line("catalog", "catalog", Status.PASS, f"{path}: {len(load.catalog.entries)} approved host(s)"))
+        if hosts_mod.writable_by_others(path):
+            lines.append(_line("catalog", "permissions", Status.WARN,
+                               f"{path} is writable by group or others: they can change the approved hosts",
+                               f"chmod go-w {path}"))
+    elif needed:
+        state = "is missing" if load.reason == hosts_mod.NO_CATALOG else f"is invalid: {printable(load.detail, 300)}"
+        lines.append(_line("catalog", "catalog", Status.WARN, f"{path} {state}: a run would end "
+                           "ESCALATE(host-not-approved)", f"the policy owner creates or fixes {path}"))
+    else:
+        lines.append(_line("catalog", "catalog", Status.PASS,
+                           f"{path} not needed: the policy lists no install hosts" if load.reason == hosts_mod.NO_CATALOG
+                           else f"{path} present but unused: the policy lists no install hosts"))
+    missing = hosts_mod.unapproved(needed, load)
+    if missing:
+        lines.append(_line("catalog", "hosts", Status.WARN,
+                           f"not approved: {', '.join(printable(h, 80) for h in missing)}; a run would end "
+                           "ESCALATE(host-not-approved)", f"add to {path}:\n{hosts_mod.snippet(missing, path)}"))
+    elif needed:
+        lines.append(_line("catalog", "hosts", Status.PASS, f"all {len(needed)} policy host(s) are approved"))
+    tenant = [h for h in needed if load.ok and (e := load.catalog.lookup(h)) is not None and e.risk == "multi-tenant"]
+    if tenant:
+        lines.append(_line("catalog", "multi-tenant", Status.WARN,
+                           f"in use: {', '.join(printable(h, 80) for h in tenant)}; a window on a multi-tenant host "
+                           "can carry data out: it is a mitigation, not a guarantee",
+                           "prefer a host that serves only packages, or vendor the dependency"))
+    lines.append(_line("catalog", "kit hosts", Status.PASS,
+                       f"always reachable, and the catalog cannot change them: {', '.join(hosts_mod.KIT_HOSTS)}"))
+    lines.append(_line("catalog", "probe", Status.PASS,
+                       "the closed-network probe checks the hosts the window opened; it does not check the kit hosts"))
+    return lines
+
+
 # -- machine layer -----------------------------------------------------------------------------------------------
 
 def machine_layer(ctx: SetupContext, *, full: bool = False) -> list[Line]:
@@ -345,7 +390,8 @@ def format_lines(lines: Sequence[Line]) -> list[str]:
         r = l.result
         out.append(f"  {r.status.value.upper():<4}  {l.name:<{width}}  {r.message}")
         if r.hint and r.status in (Status.FAIL, Status.WARN):
-            out.append(f"        {'':<{width}}  fix: {r.hint}")
+            pad = f"        {'':<{width}}  "
+            out.append(f"{pad}fix: " + r.hint.replace("\n", "\n" + pad + "     "))
     return out
 
 
@@ -389,6 +435,7 @@ def baseline_layer(facts: RepoFacts, prior: Sequence[Line], ctx: SetupContext, s
     from . import runstore
     from .gate.baseline import BaselineCache, BaselineInfra, BaselineUnstable, run_baseline
     from .gate.gate import runnable_checks
+    from .recipe import HostsNotApproved, RecipeError
     from .sandbox.base import SandboxError, require
     from .sandbox.sbx import SbxAdapter
 
@@ -413,6 +460,12 @@ def baseline_layer(facts: RepoFacts, prior: Sequence[Line], ctx: SetupContext, s
         lines.append(_line("baseline", "install" if install else "baseline", Status.FAIL, printable(exc.reason, 900),
                            "add the hosts named above to network.registries, or vendor the dependency" if install
                            else "fix the check so it can run at the base commit and write its report"))
+        return lines, run
+    except RecipeError as exc:                              # includes HostsNotApproved
+        lines.append(_line("baseline", "hosts" if isinstance(exc, HostsNotApproved) else "recipe",
+                           Status.FAIL, printable(exc.reason, 900),
+                           "the policy owner adds the hosts to the catalog" if isinstance(exc, HostsNotApproved)
+                           else "fix the recipe named above"))
         return lines, run
     except BaselineUnstable as exc:
         lines.append(_line("baseline", "stability", Status.FAIL, printable(exc.reason, 900),
@@ -457,6 +510,7 @@ def doctor_command(out: TextIO, *, cwd: Path | None = None, full: bool = False, 
     lines = machine_layer(ctx, full=full)
     facts = scanner(Path(cwd or Path.cwd()))
     lines += repo_layer(facts)
+    lines += catalog_layer(facts, Path(store_root or runstore.store_root()))
     ran = False
     if baseline:
         extra, run = baseline_layer(facts, lines, ctx, Path(store_root or runstore.store_root()),

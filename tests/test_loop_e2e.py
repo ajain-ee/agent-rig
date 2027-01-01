@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from conftest import _ENV, commit_all, write_files
+from hostcat import approve
 from harness import orchestrate, runstore
 from harness.gate.intake import prepare_candidate
 from harness.policy import load_policy
@@ -60,6 +61,7 @@ def make_project(tmp_path):
 def run_task(tmp_path, task):
     root, sha = make_project(tmp_path)
     home = tmp_path / "home"
+    approve(home, "pypi.org", "files.pythonhosted.org")
     run = runstore.start_run(home, task, sha, root)
     pol = load_policy(root, sha, ()).policy
     adapter = SbxAdapter(SubprocessRunner(), on_event=run.log)

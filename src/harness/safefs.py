@@ -82,7 +82,12 @@ def make_dir(root: Path, rel: str | PurePath, *, exclusive: bool = True) -> Path
             if not current.is_dir():
                 raise NotADirectoryError(str(current))
             continue
-        os.mkdir(current, DIR_MODE)
+        try:
+            os.mkdir(current, DIR_MODE)
+        except FileExistsError:
+            if last and exclusive:
+                raise
+            _refuse_symlink(current)          # another process made it first: accept a real directory only
     return safe_path(root, rel)
 
 

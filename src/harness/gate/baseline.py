@@ -28,6 +28,7 @@ from ..verdict.stability import needs_more_runs, stable_set, unstable_reason
 from ..verdict.types import CheckOutcome, Evidence, GateStatus, RunState, from_jsonable, to_jsonable
 from .checks import RunnableCheck, outcomes, run_checks
 from .intake import materialize_commit
+from ..hosts import HostGate
 from ..recipe import build_spec
 from .prepare import (Fingerprint, PrepareSpec, blocked_note, blocked_since, classify_install, prepare, went_wrong)
 from .prelude import PRELUDE_VERSION
@@ -149,7 +150,7 @@ def run_baseline(adapter: SandboxAdapter, repo: Path, run: Run, policy: Policy, 
                  cache: BaselineCache, *, tool_versions: str,
                  on_event: Callable[..., None] | None = None, refresh: bool = False) -> BaselineResult:
     """The baseline for ``run``. ``refresh`` drops a cached entry first (the image it was built on changed)."""
-    spec = build_spec(policy, repo, run.base_sha)
+    spec = build_spec(policy, repo, run.base_sha, hosts=HostGate.for_run(run))    # before the cache is read
     parts = baseline_key(run.base_sha, policy.sha256, policy.install, tool_versions, root=policy.root,
                          stability=stability_part(checks), recipe_digest=spec.digest,
                          prelude_version=PRELUDE_VERSION)

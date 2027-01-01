@@ -25,7 +25,7 @@ EVENTS = frozenset(
      "baseline.started", "baseline.cached", "baseline.ended", "baseline.check", "baseline.probe", "baseline.image-changed", "prelude.guard", "prelude.apt-timeout", "gate.vm", "writer.vm", "gate.started", "gate.check", "gate.ended",
      "injector.started", "injector.stopped", "injector.probe",
      "writer.started", "writer.session", "writer.reattached", "writer.patch", "loop.decision", "loop.ended",
-     "branch.built", "branch.failed"}
+     "branch.built", "branch.failed", "hosts.denied"}
 )
 
 OUTCOME_STARTED = "started"

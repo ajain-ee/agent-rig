@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 from . import gitutil
+from .hosts import Denial, HostGate
 from .gate.paths import input_match, matching_inputs, relative_to_root  # noqa: F401
 from .gate.prelude import PRELUDE_VERSION
 from .gate.prepare import MAX_WINDOW_FILES, VM_DIR, PrepareSpec
@@ -26,6 +27,22 @@ class RecipeError(Exception):
     def __init__(self, reason: str):
         self.reason = reason
         super().__init__(reason)
+
+
+class HostsNotApproved(RecipeError):
+    """The host catalog does not approve every host the policy needs; no window is opened (spec host-catalog).
+
+    ``reason`` is the message (as for every :class:`RecipeError`); ``denial_reason`` is ``not-in-catalog``,
+    ``no-catalog`` or ``catalog-invalid``.
+    """
+
+    def __init__(self, denial: Denial):
+        self.denial = denial
+        self.hosts = denial.hosts
+        self.denial_reason = denial.reason
+        self.catalog_path = denial.path
+        self.snippet = denial.snippet
+        super().__init__(denial.message())
 
 
 def read_script(repo: Path, base_sha: str, path: str) -> bytes:
@@ -102,17 +119,24 @@ def recipe_digest(policy: Policy, script: bytes | None) -> str:
     return hashlib.sha256(json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def build_spec(policy: Policy, repo: Path, base_sha: str, *, vm_dir: str = VM_DIR) -> PrepareSpec:
+def build_spec(policy: Policy, repo: Path, base_sha: str, *, hosts: HostGate, vm_dir: str = VM_DIR) -> PrepareSpec:
     """The environment spec for every VM of a run, built in one place from ``(policy, repo, base_sha)``.
 
-    Raises :class:`RecipeError` when the script or the declared inputs cannot be used.
+    Raises :class:`RecipeError` when the script or the declared inputs cannot be used, and
+    :class:`HostsNotApproved` when a window would open for a host the catalog does not approve. Nothing has been
+    created at that point, so no window can open.
     """
     script = read_script(repo, base_sha, policy.recipe.setup) if policy.recipe.setup else None
+    digest = recipe_digest(policy, script)
+    if policy.network_registries and (policy.install or script is not None):
+        denial = hosts.check(policy.network_registries, digest)
+        if denial is not None:
+            raise HostsNotApproved(denial)
     errors = check_recipe(repo, base_sha, policy) if policy.recipe.window_inputs else ()
     if errors:
         raise RecipeError(errors[0])
     return PrepareSpec(install=policy.install, root=policy.root, registries=policy.network_registries,
                        vm_dir=vm_dir, script=script, script_path=policy.recipe.setup,
                        window_inputs=policy.recipe.window_inputs, fingerprint=policy.recipe.fingerprint,
-                       digest=recipe_digest(policy, script))
+                       digest=digest, hosts_checked=True)
 

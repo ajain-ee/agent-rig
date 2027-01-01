@@ -7,6 +7,7 @@ import pytest
 
 from fakesbx import Behave, FakeSbx
 from harness.gate import prelude
+from hostcat import checked_spec
 from harness.gate.prepare import (RECIPE_DIR, NetworkNotClosed, PrepareSpec, classify_install, prepare)
 from harness.sandbox.sbx import SbxAdapter
 from harness.verdict.types import RunState
@@ -72,7 +73,7 @@ def test_only_the_declared_inputs_are_in_the_vm_while_the_window_is_open(tmp_pat
     fake, adapter, handle, tree = world(tmp_path)
     bucket = {}
     fake.then(Behave(), seen_in_install(bucket))
-    res = prepare(adapter, handle, tree, PrepareSpec(install="go mod download", registries=REG, window_inputs=INPUTS))
+    res = prepare(adapter, handle, tree, checked_spec(install="go mod download", registries=REG, window_inputs=INPUTS))
     assert {p for p, (kind, _) in bucket.items() if kind == "file" and p.startswith("/work/")} == {
         "/work/go.mod", "/work/go.sum"}
     files = fake.vms[NAME].files
@@ -81,7 +82,7 @@ def test_only_the_declared_inputs_are_in_the_vm_while_the_window_is_open(tmp_pat
 
 def test_the_rest_of_the_tree_comes_after_revoke_restart_and_the_closed_probe(tmp_path):
     fake, adapter, handle, tree = world(tmp_path)
-    prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG, window_inputs=INPUTS))
+    prepare(adapter, handle, tree, checked_spec(install="x", registries=REG, window_inputs=INPUTS))
     v = verbs(fake)
     window_cps = [i for i, x in enumerate(v) if x == "cp"]
     assert v.index("allow") < v.index("rm") < v.index("stop") < v.index("probe") < window_cps[-1]
@@ -93,7 +94,7 @@ def test_a_window_that_will_not_close_keeps_the_rest_of_the_tree_out(tmp_path):
     fake, adapter, handle, tree = world(tmp_path)
     fake.rm_noop = True
     with pytest.raises(NetworkNotClosed):
-        prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG, window_inputs=INPUTS))
+        prepare(adapter, handle, tree, checked_spec(install="x", registries=REG, window_inputs=INPUTS))
     assert "/work/main.go" not in fake.vms[NAME].files
 
 
@@ -103,14 +104,14 @@ def test_hidden_files_still_wait_for_the_closed_window(tmp_path):
     hidden.write_text("secret")
     bucket = {}
     fake.then(Behave(), seen_in_install(bucket))
-    prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG, window_inputs=INPUTS),
+    prepare(adapter, handle, tree, checked_spec(install="x", registries=REG, window_inputs=INPUTS),
             hidden=[(hidden, "/work/hidden/h")])
     assert "/work/hidden/h" not in bucket and "/work/hidden/h" in fake.vms[NAME].files
 
 
 @pytest.mark.parametrize("spec", [
-    PrepareSpec(install="x", registries=REG),                                   # no window_inputs
-    PrepareSpec(install="x", registries=(), window_inputs=INPUTS),              # no window opens
+    checked_spec(install="x", registries=REG),                                   # no window_inputs
+    checked_spec(install="x", registries=(), window_inputs=INPUTS),              # no window opens
 ])
 def test_without_declared_inputs_or_a_window_the_whole_tree_goes_first(tmp_path, spec):
     fake, adapter, handle, tree = world(tmp_path)
@@ -126,7 +127,7 @@ def test_a_symlinked_input_is_not_staged(tmp_path):
     os.symlink(tmp_path, tree / "go.sum")
     bucket = {}
     fake.then(Behave(), seen_in_install(bucket))
-    prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG, window_inputs=INPUTS))
+    prepare(adapter, handle, tree, checked_spec(install="x", registries=REG, window_inputs=INPUTS))
     assert "/work/go.sum" not in bucket and "/work/go.sum" not in fake.vms[NAME].files
 
 
@@ -137,7 +138,7 @@ def test_the_tree_wins_over_a_recipe_rewrite_and_recipe_files_survive(tmp_path):
         vm.files["/work/go.mod"] = ("file", b"rewritten by the recipe")
         vm.files["/work/vendor/dep.go"] = ("file", b"installed")
     fake.then(Behave(), Behave(effect=rewrite))
-    prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG, window_inputs=INPUTS))
+    prepare(adapter, handle, tree, checked_spec(install="x", registries=REG, window_inputs=INPUTS))
     files = fake.vms[NAME].files
     assert files["/work/go.mod"] == ("file", b"m\n") and files["/work/vendor/dep.go"] == ("file", b"installed")
 
@@ -145,7 +146,7 @@ def test_the_tree_wins_over_a_recipe_rewrite_and_recipe_files_survive(tmp_path):
 def test_too_few_inputs_fail_the_install_loudly_and_copy_nothing_more(tmp_path):
     fake, adapter, handle, tree = world(tmp_path)
     fake.then(Behave(), Behave(rc=1, err=b"go: missing go.work"))
-    res = prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG, window_inputs=INPUTS))
+    res = prepare(adapter, handle, tree, checked_spec(install="x", registries=REG, window_inputs=INPUTS))
     out = classify_install("baseline", False, res.install)
     assert not res.install_ok and out.kind == "infra" and "missing go.work" in out.reason
     assert "/work/main.go" not in fake.vms[NAME].files
@@ -154,7 +155,7 @@ def test_too_few_inputs_fail_the_install_loudly_and_copy_nothing_more(tmp_path):
 # -- recipe script -----------------------------------------------------------------------------------
 
 def script_spec(script, **kw):
-    return PrepareSpec(script=script, script_path=".harness/setup.sh", registries=REG, **kw)
+    return checked_spec(script=script, script_path=".harness/setup.sh", registries=REG, **kw)
 
 
 def test_the_script_is_staged_outside_the_tree_and_the_candidates_copy_is_not_run(tmp_path):
@@ -202,7 +203,7 @@ def test_the_prelude_finishes_before_the_window_and_the_setup_step(tmp_path):
     fake.apt = Behave(seconds=7)                       # an index update that is still running
     events = []
     t0 = fake.clock.now
-    res = prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG),
+    res = prepare(adapter, handle, tree, checked_spec(install="x", registries=REG),
                   emit=lambda event, **f: events.append((event, f)))
     v = verbs(fake)
     assert v.index("apt-wait") < v.index("chown") < v.index("allow") < v.index("run")
@@ -216,7 +217,7 @@ def test_nothing_running_returns_at_once(tmp_path):
     fake, adapter, handle, tree = world(tmp_path)
     events = []
     t0 = fake.clock.now
-    prepare(adapter, handle, tree, PrepareSpec(install="x"), emit=lambda e, **f: events.append((e, f)))
+    prepare(adapter, handle, tree, checked_spec(install="x"), emit=lambda e, **f: events.append((e, f)))
     assert fake.clock.now == t0 and [e for e, _ in events if e == "prelude.apt-timeout"] == []
 
 
@@ -224,7 +225,7 @@ def test_a_lock_that_never_clears_is_an_event_not_a_failure(tmp_path):
     fake, adapter, handle, tree = world(tmp_path)
     fake.apt = Behave(rc=prelude.APT_TIMEOUT_EXIT, seconds=60)
     events = []
-    res = prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG),
+    res = prepare(adapter, handle, tree, checked_spec(install="x", registries=REG),
                   emit=lambda e, **f: events.append((e, f)))
     assert res.install_ok and "run" in verbs(fake)
     assert [e for e, _ in events].count("prelude.apt-timeout") == 1
@@ -234,7 +235,7 @@ def test_a_lock_that_never_clears_is_an_event_not_a_failure(tmp_path):
 def test_no_setup_step_means_no_guard_and_no_window(tmp_path):
     fake, adapter, handle, tree = world(tmp_path)
     events = []
-    prepare(adapter, handle, tree, PrepareSpec(registries=REG, window_inputs=INPUTS),
+    prepare(adapter, handle, tree, checked_spec(registries=REG, window_inputs=INPUTS),
             emit=lambda e, **f: events.append(e))
     assert "apt-wait" not in verbs(fake) and "allow" not in verbs(fake) and events == []
     assert verbs(fake).count("cp") == 1 and fake.vms[NAME].owner == "agent"
@@ -245,7 +246,7 @@ def test_no_setup_step_means_no_guard_and_no_window(tmp_path):
 def test_probe_output_is_recorded_after_the_window_is_closed(tmp_path):
     fake, adapter, handle, tree = world(tmp_path)
     fake.then(Behave(), Behave(), Behave(out=b"go version go1.24\n"))
-    res = prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG, fingerprint=("go version",)))
+    res = prepare(adapter, handle, tree, checked_spec(install="x", registries=REG, fingerprint=("go version",)))
     (probe,) = res.fingerprint.probes
     assert (probe.command, probe.exit_code, probe.output, probe.truncated) == ("go version", 0, "go version go1.24", False)
     v = verbs(fake)
@@ -255,7 +256,7 @@ def test_probe_output_is_recorded_after_the_window_is_closed(tmp_path):
 def test_a_failing_probe_is_recorded_and_the_run_continues(tmp_path):
     fake, adapter, handle, tree = world(tmp_path)
     fake.then(Behave(), Behave(), Behave(rc=127, err=b"nope: not found"), Behave(out=b"ok"))
-    res = prepare(adapter, handle, tree, PrepareSpec(install="x", fingerprint=("nope", "echo ok")))
+    res = prepare(adapter, handle, tree, checked_spec(install="x", fingerprint=("nope", "echo ok")))
     assert res.install_ok and [(p.exit_code, p.output) for p in res.fingerprint.probes] == [
         (127, "nope: not found"), (0, "ok")]
 
@@ -263,28 +264,28 @@ def test_a_failing_probe_is_recorded_and_the_run_continues(tmp_path):
 def test_a_probe_that_hangs_is_recorded_as_timed_out(tmp_path):
     fake, adapter, handle, tree = world(tmp_path)
     fake.then(Behave(), Behave(), Behave(hang=True))
-    res = prepare(adapter, handle, tree, PrepareSpec(install="x", fingerprint=("sleep 99",)))
+    res = prepare(adapter, handle, tree, checked_spec(install="x", fingerprint=("sleep 99",)))
     assert res.install_ok and res.fingerprint.probes[0].state == "timed-out"
 
 
 def test_probe_output_is_capped_at_2_kib(tmp_path):
     fake, adapter, handle, tree = world(tmp_path)
     fake.then(Behave(), Behave(), Behave(out=b"x" * 10240))
-    (probe,) = prepare(adapter, handle, tree, PrepareSpec(install="x", fingerprint=("big",))).fingerprint.probes
+    (probe,) = prepare(adapter, handle, tree, checked_spec(install="x", fingerprint=("big",))).fingerprint.probes
     assert len(probe.output) == 2048 and probe.truncated
 
 
 def test_a_failed_install_runs_no_probe(tmp_path):
     fake, adapter, handle, tree = world(tmp_path)
     fake.then(Behave(), Behave(rc=1))
-    res = prepare(adapter, handle, tree, PrepareSpec(install="x", fingerprint=("v",)))
+    res = prepare(adapter, handle, tree, checked_spec(install="x", fingerprint=("v",)))
     assert not res.install_ok and res.fingerprint.probes == ()
 
 
 def test_the_fingerprint_round_trips_through_json(tmp_path):
     fake, adapter, handle, tree = world(tmp_path)
     fake.then(Behave(), Behave(), Behave(out=b"v1"))
-    fp = prepare(adapter, handle, tree, PrepareSpec(install="x", fingerprint=("v",))).fingerprint
+    fp = prepare(adapter, handle, tree, checked_spec(install="x", fingerprint=("v",))).fingerprint
     assert type(fp).from_json(fp.to_json()) == fp and fp.prelude_version == prelude.PRELUDE_VERSION
 
 
@@ -305,7 +306,7 @@ def test_an_unreported_identity_is_unknown_and_never_raises():
     assert adapter.image_identity(handle) is None
     fake.vms.clear()                                      # the VM is gone: still None, no exception
     assert adapter.image_identity(handle) is None
-    assert prepare(adapter, adapter.create("harness-b"), world_tree(), PrepareSpec()).image_identity is None
+    assert prepare(adapter, adapter.create("harness-b"), world_tree(), checked_spec()).image_identity is None
 
 
 def world_tree():

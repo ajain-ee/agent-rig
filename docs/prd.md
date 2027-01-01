@@ -236,7 +236,7 @@ Command lines show the shape of each step. The spike confirmed the flags it exer
 
 **Large path.** At step 7 the harness splits the OpenSpec change into items. Steps 8–13 run once per item in a fresh session; the harness commits after each green item and sets item status from gate results, never from the agent's claims. Steps 14–16 run once at the end.
 
-**Escalation reasons:** `cannot-validate`, `limit`, `loop`, `budget`, `infra`, `blocking-finding`, `no-checks`, `bad-policy` (the base commit's `.harness.yaml` exists but cannot be read or fails validation, such as an unknown key). Every escalation writes a report.
+**Escalation reasons:** `cannot-validate`, `limit`, `loop`, `budget`, `infra`, `blocking-finding`, `no-checks`, `host-not-approved` (a host the policy needs is not in the host catalog, `docs/host-catalog-contract.md`), `bad-policy` (the base commit's `.harness.yaml` exists but cannot be read or fails validation, such as an unknown key). Every escalation writes a report.
 
 ## 8. Interfaces (sketches, names tentative)
 

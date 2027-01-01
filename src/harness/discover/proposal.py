@@ -103,7 +103,7 @@ def render(checks: Sequence[ProposedCheck], *, install: str | None, registries: 
     return "\n".join(lines) + "\n"
 
 
-def validate(text: str, sources_text: Mapping[str, str]) -> policy_mod.Policy:
+def validate(text: str, sources_text: Mapping[str, str], catalog) -> policy_mod.Policy:
     """Parse the text with the real parser and apply the guards. Raises :class:`ProposalError`."""
     raw = text.encode("utf-8")
     try:
@@ -113,7 +113,7 @@ def validate(text: str, sources_text: Mapping[str, str]) -> policy_mod.Policy:
     policy, errors = policy_mod.validate_policy(data, policy_mod.policy_hash(raw), ())
     if errors or policy is None:
         raise ProposalError(f"the proposal does not validate: {'; '.join(errors)}")
-    g = guards.guard(data, sources_text)
+    g = guards.guard(data, sources_text, catalog)
     if g.errors:
         raise ProposalError("; ".join(g.errors))
     return policy

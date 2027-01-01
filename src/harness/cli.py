@@ -160,6 +160,9 @@ def build_parser() -> argparse.ArgumentParser:
     doc = sub.add_parser("doctor", help="say what is missing before a run: machine and repository")
     doc.add_argument("--full", action="store_true", help="also run the VM smoke test and the model canary")
     doc.add_argument("--baseline", action="store_true", help="also run the baseline in a VM (no model tokens)")
+    hosts = sub.add_parser("hosts", help="the host catalog: what is waiting for the policy owner to approve")
+    hosts_sub = hosts.add_subparsers(dest="hosts_action", required=True)
+    hosts_sub.add_parser("pending", help="list hosts a run was denied, with counts (read-only)")
     cred = sub.add_parser("credential", help="manage the model credential (subscription token)")
     cred_sub = cred.add_subparsers(dest="credential_action", required=True)
     cred_set = cred_sub.add_parser("set", help="create a token with `claude setup-token` and store it safely")
@@ -196,6 +199,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from .doctor import doctor_command
         with terminate_as_exception():
             return doctor_command(sys.stdout, full=args.full, baseline=args.baseline)
+    if args.command == "hosts":
+        from . import hosts as hosts_mod
+        sys.stdout.write(hosts_mod.render_pending(hosts_mod.read_pending(runstore.store_root())))
+        return EXIT_OK
     if args.command == "setup":
         with terminate_as_exception():
             return setup_command(sys.stdout)

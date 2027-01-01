@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from conftest import commit_all, git, write_files
 from test_repo_scan import LOCK, PYPROJECT
 from test_setup import healthy
+from hostcat import approve, open_gate
 from harness import doctor
 from harness.doctor import command_tools, doctor_command, repo_layer
 from harness.repo_scan import scan
@@ -371,7 +372,7 @@ def test_a_cached_baseline_is_reused_and_creates_no_vm(repo_factory, tmp_path):
     from harness.sandbox.sbx import SbxAdapter
     tv = SbxAdapter(ctx.runner, sbx=ctx.sbx).tool_version()
     cache = BaselineCache(tmp_path / "store")
-    spec = build_spec(policy, facts.root, facts.base_sha)
+    spec = build_spec(policy, facts.root, facts.base_sha, hosts=open_gate(tmp_path / "store"))
     cache.put(baseline_key(facts.base_sha, policy.sha256, policy.install, tv, root=policy.root,
                            stability=stability_part(runnable_checks(policy)), recipe_digest=spec.digest,
                            prelude_version=PRELUDE_VERSION),
@@ -415,6 +416,7 @@ def test_doctor_baseline_on_the_tiny_uv_project_passes_with_the_inferred_registr
     shutil.copytree(src, proj, ignore=shutil.ignore_patterns("README.md", ".venv"))
     subprocess.run(["git", "init", "-q", "-b", "main"], cwd=proj, check=True, env=_ENV)
     commit_all(proj)
+    approve(harness_home)
     out = io.StringIO()
     ad = SbxAdapter(SubprocessRunner())
     before = set(ad.list_names("harness-"))

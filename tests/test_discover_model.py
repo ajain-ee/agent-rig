@@ -9,6 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
 from fakeinj import FakeInjector
+from hostcat import approve
 from fakesbx import Behave, FakeSbx
 from test_discover_command import ALL_OK, baseline, outcome, project
 from harness import gitutil, runstore
@@ -74,6 +75,8 @@ def make_env(repo_factory, tmp_path, **extra):
     e.repo, e.fake, e.adapter, e.facts, e.src, e.cls, e.run, e.prompts, e.session = (
         repo, fake, adapter, facts, src, cls, run, prompts, session)
     e.store = tmp_path / "store"
+    approve(tmp_path / "home")
+    approve(e.store)
     return e
 
 

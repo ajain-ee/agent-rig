@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, TextIO
 
-from . import policy as policy_mod, safefs
+from . import hosts as hosts_mod, policy as policy_mod, runstore, safefs
 from .doctor import format_lines, repo_layer
 from .repo_scan import RepoFacts, printable, scan
 from .report import code
@@ -166,6 +166,16 @@ def commit_commands(files: list[str]) -> list[str]:
     return [f"git add {' '.join(files)}", 'git commit -m "Add harness policy and AGENTS.md"']
 
 
+def catalog_lines(hosts, store_root: Path) -> list[str]:
+    """What the host catalog needs for the proposed policy. Printed only: the catalog is organisation-owned."""
+    load = hosts_mod.load_catalog(store_root)
+    missing = hosts_mod.unapproved(hosts, load)
+    if not missing:
+        return [f"host catalog: {load.path} already approves {', '.join(hosts)}"]
+    return [f"host catalog: a run needs these hosts approved in {load.path}, which the policy owner maintains "
+            "(init never writes it):", hosts_mod.snippet(missing, load.path)]
+
+
 def write_files(root: Path, files: dict[str, str]) -> tuple[list[str], list[str]]:
     """Create each file exclusively through ``safefs``. Returns (written, problems); never overwrites."""
     written, problems = [], []
@@ -213,6 +223,8 @@ def init_command(out: TextIO, *, cwd: Path | None = None, write: bool = False,
         for problem in problems:
             out.write(f"not written: {problem}\n")
         files = {k: v for k, v in files.items() if k in written}
+    if p.policy_text is not None:
+        out.write("\n".join(catalog_lines(REGISTRIES, runstore.store_root())) + "\n")
     if files:
         out.write("\nnext:\n")
         step = 1

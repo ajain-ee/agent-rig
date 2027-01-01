@@ -19,7 +19,7 @@ The system SHALL run the policy's setup step (the `install` command or the `reci
 - **THEN** the prelude has finished before it starts
 
 ### Requirement: Network window for install only
-The system SHALL allow only the policy's `network.registries` for the duration of the install command. When it ends (whether it succeeded or not) the system SHALL remove those rules, SHALL restart the VM so that no process or connection from the window survives, and SHALL verify from inside the VM that a registry host is no longer reachable. If the check cannot confirm the network is closed, the run SHALL end `ESCALATE(infra)` before any check runs.
+The system SHALL allow only the policy's `network.registries` for the duration of the install command, and only when every one of those hosts is approved by the host catalog (spec `host-catalog`). It SHALL NOT open a window for a host the catalog does not approve. When it ends (whether it succeeded or not) the system SHALL remove those rules, SHALL restart the VM so that no process or connection from the window survives, and SHALL verify from inside the VM that a registry host is no longer reachable. If the check cannot confirm the network is closed, the run SHALL end `ESCALATE(infra)` before any check runs.
 
 #### Scenario: Rules removed after install
 - **WHEN** the install command finishes
@@ -39,6 +39,14 @@ The system SHALL allow only the policy's `network.registries` for the duration o
 
 #### Scenario: Checks run with the registries closed
 - **WHEN** a check tries to reach a registry host
+- **THEN** the attempt is blocked and appears in the policy log
+
+#### Scenario: Unapproved host is never opened
+- **WHEN** the policy lists `pypi.org` and `evil.example` and the catalog approves only `pypi.org`
+- **THEN** no window is opened for either host, the run ends before any VM is created, and the failure names `evil.example`
+
+#### Scenario: Unlisted host stays blocked while a window is open
+- **WHEN** a window is open for the approved hosts and the VM tries to reach a host that is in neither the policy nor the catalog
 - **THEN** the attempt is blocked and appears in the policy log
 
 ### Requirement: Nothing confidential while the window is open

@@ -13,6 +13,7 @@ from typing import Callable, Sequence
 from .. import policy as policy_mod
 from ..gate.baseline import BaselineCache, BaselineInfra, run_baseline
 from ..gate.checks import RunnableCheck
+from ..recipe import RecipeError
 from ..repo_scan import printable
 from ..verdict.types import FAILING_STATUSES, CheckOutcome, RunState
 from . import proposal
@@ -94,6 +95,9 @@ def prove(checks: Sequence[ProposedCheck], *, install: str | None, registries: S
         try:
             result = baseline_fn(adapter, repo, run, policy, runnable, BaselineCache(store_root),
                                  tool_versions=tool_versions)
+        except RecipeError as exc:                       # includes HostsNotApproved: no window opened, the host is named
+            proof.stop = printable(exc.reason, 900)
+            return proof
         except BaselineInfra as exc:
             culprit = next((c for c in live if f"{c.id}:" in exc.reason and not exc.reason.startswith("baseline install")),
                            None)

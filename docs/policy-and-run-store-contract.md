@@ -25,7 +25,7 @@ Fixed table in `inference.INFERENCE_TABLE`. They have no reports and no `run_sub
 When `pyproject.toml` and a regular-file `uv.lock` exist at base, the inferred policy has `install: uv sync --frozen`, `network.registries` of `pypi.org` and `files.pythonhosted.org` (without them the install window never opens and the install gets a 403 under `deny-all`; found by a real run on 2026-12-30, fixed in `s8-doctor-and-init`) and the pytest check is `uv run --no-sync pytest -q` (the network is closed after the install, and plain `uv run` would re-sync). Without a lockfile: no install, `uv run pytest -q`. A lockfile that needs private sources fails the baseline install, so such a repo needs a declared `install`. Inference always uses `root: .`.
 
 ## Escalation reasons added or used by S1
-`no-checks` (nothing inferable, or `checks: []`), **`unstable-check`** (S11: too many baseline tests flip between identical runs) and **`bad-policy`** (new; policy exists but is unreadable or invalid).
+`no-checks` (nothing inferable, or `checks: []`), **`unstable-check`** (S11: too many baseline tests flip between identical runs) and **`host-not-approved`** (S13a: a policy host is not in the host catalog at `$HARNESS_HOME/hosts.yaml`; see `docs/host-catalog-contract.md`) and **`bad-policy`** (new; policy exists but is unreadable or invalid).
 
 ## Run store
 Root: `$HARNESS_HOME` or `~/.harness`. Folder: `<root>/runs/<id>/`, mode 0700; files 0600.

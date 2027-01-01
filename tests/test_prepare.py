@@ -4,6 +4,7 @@ import pytest
 
 from fakesbx import Behave, FakeSbx
 from harness.gate.intake import Change
+from hostcat import checked_spec
 from harness.gate.prepare import (INSTALL_KEY, NetworkNotClosed, PrepareSpec, classify_install,
                                   install_failed_result, lockfile_changed, prepare)
 from harness.sandbox import SandboxError
@@ -56,7 +57,7 @@ def test_order_copy_chown_allow_install_revoke_restart_probe_hidden(tmp_path):
     fake, adapter, handle, tree = setup(tmp_path)
     hidden = tmp_path / "hidden.py"
     hidden.write_text("secret check")
-    spec = PrepareSpec(install="uv sync --frozen", registries=REG)
+    spec = checked_spec(install="uv sync --frozen", registries=REG)
     res = prepare(adapter, handle, tree, spec, hidden=[(hidden, "/work/hidden/h.py")])
     allv = verbs(fake)
     seq = allv[allv.index("create") + 1:]
@@ -70,7 +71,7 @@ def test_order_copy_chown_allow_install_revoke_restart_probe_hidden(tmp_path):
 
 def test_install_runs_from_the_root_directory(tmp_path):
     fake, adapter, handle, tree = setup(tmp_path)
-    prepare(adapter, handle, tree, PrepareSpec(install="make deps", root="backend", registries=REG))
+    prepare(adapter, handle, tree, checked_spec(install="make deps", root="backend", registries=REG))
     install_call = [c for c in fake.commands("exec") if "make deps" in c][0]
     assert install_call[install_call.index("-w") + 1] == "/work/backend"
 
@@ -78,7 +79,7 @@ def test_install_runs_from_the_root_directory(tmp_path):
 def test_connection_opened_during_install_does_not_survive(tmp_path):
     fake, adapter, handle, tree = setup(tmp_path)
     fake.then(Behave(), Behave(effect=lambda vm: vm.connections.append("pypi.org")))   # check-empty, install
-    prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG))
+    prepare(adapter, handle, tree, checked_spec(install="x", registries=REG))
     assert fake.vms[NAME].connections == [] and fake.vms[NAME].allows == []
 
 
@@ -89,7 +90,7 @@ def test_failed_install_still_revokes_restarts_and_skips_hidden_files(tmp_path):
     fake.vms[NAME].log["blocked"].append({"host": f"github.com.{NAME}.docker.internal:443", "count": 1})
     hidden = tmp_path / "h"
     hidden.write_text("x")
-    res = prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG), hidden=[(hidden, "/work/h")])
+    res = prepare(adapter, handle, tree, checked_spec(install="x", registries=REG), hidden=[(hidden, "/work/h")])
     assert not res.install_ok and res.install.exit_code == 1
     assert fake.vms[NAME].allows == [] and "stop" in verbs(fake)
     assert res.blocked_hosts == ("production.cloudfront.docker.com",)
@@ -102,20 +103,20 @@ def test_window_that_will_not_close_is_infra_and_hidden_files_stay_out(tmp_path)
     hidden = tmp_path / "h"
     hidden.write_text("x")
     with pytest.raises(NetworkNotClosed, match="pypi.org"):
-        prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG), hidden=[(hidden, "/work/h")])
+        prepare(adapter, handle, tree, checked_spec(install="x", registries=REG), hidden=[(hidden, "/work/h")])
     assert "/work/h" not in fake.vms[NAME].files
 
 
 def test_no_install_command_opens_no_window(tmp_path):
     fake, adapter, handle, tree = setup(tmp_path)
-    res = prepare(adapter, handle, tree, PrepareSpec(install=None, registries=REG))
+    res = prepare(adapter, handle, tree, checked_spec(install=None, registries=REG))
     assert "allow" not in verbs(fake) and "stop" not in verbs(fake) and res.install is None and res.install_ok
     assert res.handle == handle
 
 
 def test_install_without_registries_runs_closed(tmp_path):
     fake, adapter, handle, tree = setup(tmp_path)
-    res = prepare(adapter, handle, tree, PrepareSpec(install="make deps"))
+    res = prepare(adapter, handle, tree, checked_spec(install="make deps"))
     assert "allow" not in verbs(fake) and "stop" not in verbs(fake) and res.install_ok
 
 
@@ -123,14 +124,14 @@ def test_an_existing_destination_is_refused_not_merged(tmp_path):
     fake, adapter, handle, tree = setup(tmp_path)
     fake.then(Behave(rc=1))          # test ! -e /work fails: it exists
     with pytest.raises(SandboxError, match="already exists"):
-        prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG))
+        prepare(adapter, handle, tree, checked_spec(install="x", registries=REG))
     assert "cp" not in verbs(fake)
 
 
 def test_vm_death_during_install_is_reported(tmp_path):
     fake, adapter, handle, tree = setup(tmp_path)
     fake.then(Behave(), Behave(effect=lambda vm: vm.restart()))
-    res = prepare(adapter, handle, tree, PrepareSpec(install="x", registries=REG))
+    res = prepare(adapter, handle, tree, checked_spec(install="x", registries=REG))
     assert res.install.run_state is RunState.SANDBOX_DIED and not res.install_ok
 
 

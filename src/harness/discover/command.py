@@ -13,6 +13,7 @@ from typing import Callable, TextIO
 
 from .. import init_cmd, runstore
 from ..budget import BudgetError, resolve_budget, usd
+from ..hosts import load_catalog
 from ..doctor import format_lines, machine_layer, repo_layer
 from ..repo_scan import RepoFacts, printable, scan
 from ..sandbox.setup import SetupContext, Status
@@ -169,11 +170,17 @@ def discover_command(out: TextIO, *, cwd: Path | None = None, write: bool = Fals
                     notes.append(f"baseline did not run: {p.stop}")
                     out.write(f"note: {notes[-1]}\n")
                 proof_mod.apply(checks, p)
+        catalog = load_catalog(store)
+        registries, host_notes = guards.filter_hosts(tuple(registries), catalog)     # a proposal carries approved hosts only
+        for n in host_notes:
+            if n not in notes:
+                notes.append(n)
+                out.write(f"note: {printable(n, 600)}\n")
         text = proposal.render(checks, install=install if any(c.state == LIVE for c in checks) else None,
                                registries=registries if any(c.state == LIVE for c in checks) else (),
                                not_proposed=cls.not_proposed, notes=notes, sha=facts.base_sha, model=model_used)
         try:
-            proposal.validate(text, src.texts)
+            proposal.validate(text, src.texts, catalog)
         except ProposalError as exc:
             out.write(f"internal error: {printable(exc, 400)}\nnothing was proposed or written.\n")
             return EXIT_ERROR

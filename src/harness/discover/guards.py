@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
+from ..hosts import ECOSYSTEM_PLACEHOLDER, CatalogLoad
 from ..repo_scan import printable
 from .classify import _tokens, split_commands
 
@@ -60,8 +61,22 @@ def exclusion_flags(command: str) -> list[str]:
     return found
 
 
-def guard(data: Any, texts: Mapping[str, str]) -> Guarded:
-    """Check parsed policy ``data`` (already accepted by ``validate_policy``). ``texts`` are the source files read."""
+def filter_hosts(wanted: tuple[str, ...], catalog: CatalogLoad) -> tuple[tuple[str, ...], list[str]]:
+    """The hosts the catalog approves, and a note for each one dropped (spec check-discovery). A proposal never
+    widens trust: being a default host, or being named in a source file, keeps nothing."""
+    keep = tuple(h for h in wanted if catalog.approves(h))
+    drop = [h for h in wanted if not catalog.approves(h)]
+    notes = [f"registry host `{printable(h, 80)}` dropped: the host catalog does not approve it" for h in drop]
+    if drop:
+        entries = " ".join(f"- {{host: {printable(h, 60).lower()}, ecosystem: {ECOSYSTEM_PLACEHOLDER}}}" for h in drop)
+        state = "" if catalog.ok else f"{catalog.detail}; "
+        notes.append(f"{state}the policy owner adds to {catalog.path} (under `version: 1` and `hosts:`): {entries}")
+    return keep, notes
+
+
+def guard(data: Any, texts: Mapping[str, str], catalog: CatalogLoad) -> Guarded:
+    """Check parsed policy ``data`` (already accepted by ``validate_policy``). ``texts`` are the source files read;
+    ``catalog`` decides which hosts may stay."""
     g = Guarded()
     if not isinstance(data, dict):
         g.errors.append("the proposal must be a mapping")
@@ -94,14 +109,8 @@ def guard(data: Any, texts: Mapping[str, str]) -> Guarded:
     net = data.get("network")
     wanted = tuple(net.get("registries") or ()) if isinstance(net, dict) else ()
     blob = "\n".join(texts.values())
-    keep = []
-    for host in wanted:
-        if host in DEFAULT_REGISTRIES or host in blob:
-            keep.append(host)
-        else:
-            g.notes.append(f"registry host `{printable(host, 80)}` dropped: it is not a default host and no source "
-                           "file names it")
-    g.registries = tuple(keep)
+    g.registries, host_notes = filter_hosts(wanted, catalog)
+    g.notes += host_notes
     install = data.get("install")
     if isinstance(install, str):
         if install.strip() == DEFAULT_INSTALL or install.strip() in blob:

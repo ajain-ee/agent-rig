@@ -15,6 +15,7 @@ from harness.gate.baseline import BaselineCache, run_baseline
 from harness.gate.checks import RunnableCheck, run_checks
 from harness.gate.gate import GateInfra, run_gate, runnable_checks
 from harness.gate.intake import PatchRejected
+from hostcat import approve, checked_spec
 from harness.gate.prepare import INSTALL_KEY, PrepareSpec, prepare
 from harness.policy import Policy, PolicyCheck, Source
 from harness.sandbox import sandbox_name, sandbox_session
@@ -75,6 +76,7 @@ def policy():
 def run_ctx(project, tmp_path_factory):
     root, sha = project
     home = tmp_path_factory.mktemp("home")
+    approve(home)
     return home, lambda: runstore.start_run(home, "task", sha, root)
 
 
@@ -175,7 +177,7 @@ def test_the_registries_are_closed_while_the_checks_run(adapter, project, policy
     materialize_commit(root, sha, tree)
     probe = RunnableCheck(CheckSpec(id="probe"),
                           'curl -s -m 8 -o /dev/null -w "%{http_code}" https://pypi.org/simple/attrs/; true')
-    spec = PrepareSpec(install=policy.install, registries=REGISTRIES)
+    spec = checked_spec(install=policy.install, registries=REGISTRIES)
     with sandbox_session(adapter, sandbox_name(new_run().run_id, "probe", 1)) as handle:
         prep = prepare(adapter, handle, tree, spec)
         assert prep.install_ok

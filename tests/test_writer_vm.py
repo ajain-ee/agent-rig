@@ -4,6 +4,7 @@ import pytest
 
 from fakeinj import FakeInjector
 from fakesbx import Behave, FakeSbx
+from hostcat import approve, open_gate
 from harness import runstore
 from harness.injector import InjectorUnreachable
 from harness.policy import Policy, Source
@@ -21,6 +22,7 @@ def env(tmp_path):
     repo = make_repo(tmp_path / "repo", {"a.txt": "x\n", ".gitignore": ".venv/\n"})
     import subprocess
     sha = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"]).decode().strip()
+    approve(tmp_path / "home")
     run = runstore.start_run(tmp_path / "home", "task", sha, repo)
     fake = FakeSbx()
     return repo, run, fake, SbxAdapter(fake, clock=fake.clock)

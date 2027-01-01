@@ -145,7 +145,7 @@ class Parsed:
     notes: list[str] = field(default_factory=list)
 
 
-def parse_proposal(data: bytes, cls: Classification, src: Sources) -> Parsed:
+def parse_proposal(data: bytes, cls: Classification, src: Sources, catalog) -> Parsed:
     """The model's file as checks, or the reasons it was refused. Never executes anything."""
     out = Parsed()
     try:
@@ -157,7 +157,7 @@ def parse_proposal(data: bytes, cls: Classification, src: Sources) -> Parsed:
     if errors or policy is None:
         out.problems.append(f"the file does not validate: {'; '.join(errors)}")
         return out
-    g = guards.guard(parsed, src.texts)
+    g = guards.guard(parsed, src.texts, catalog)
     out.problems += g.errors
     out.notes += g.notes
     if out.problems:
@@ -188,6 +188,9 @@ def _base_policy() -> policy_mod.Policy:
     policy, errors = policy_mod.validate_policy(data, "0" * 64, ())
     assert policy is not None, errors
     return policy
+
+
+from ..hosts import load_catalog
 
 
 def run_model_pass(*, adapter, repo: Path, run, facts: RepoFacts, sources: Sources, cls: Classification,
@@ -231,7 +234,7 @@ def run_model_pass(*, adapter, repo: Path, run, facts: RepoFacts, sources: Sourc
                     if data is None:
                         problems.append(f"{PROPOSAL_DIR}/{POLICY_NAME} was not usable ({reason or 'absent'})")
                     else:
-                        parsed = parse_proposal(data, cls, sources)
+                        parsed = parse_proposal(data, cls, sources, load_catalog(store_root))
                         problems += parsed.problems
                     proof = None
                     if parsed is not None and not parsed.problems:

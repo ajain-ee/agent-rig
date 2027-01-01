@@ -21,6 +21,7 @@ from ..verdict.engine import is_noop_command, judge, plan_reruns
 from ..verdict.types import CheckOutcome, Evidence, GateResult
 from .checks import RunnableCheck, choose_timeout, outcomes, run_checks
 from .intake import IntakeResult, prepare_candidate, store_intake
+from ..hosts import HostGate
 from ..recipe import RecipeError, build_spec
 from .prepare import (blocked_note, blocked_since, classify_install, install_failed_result,
                       install_input_changed, prepare, went_wrong)
@@ -76,7 +77,7 @@ def run_gate(adapter: SandboxAdapter, repo: Path, run: Run, policy: Policy, base
         store_intake(run.root, run.rel, n, patch, cand.result)
         lock = install_input_changed(cand.result.changes, policy.root, policy.recipe.window_inputs)
         try:
-            spec = build_spec(policy, repo, run.base_sha)      # the base commit's recipe, whatever the candidate holds
+            spec = build_spec(policy, repo, run.base_sha, hosts=HostGate.for_run(run))      # the base commit's recipe, whatever the candidate holds
         except RecipeError as exc:
             raise GateInfra(f"the recipe cannot be used: {exc.reason}") from exc
         info = _Info(expected_image)

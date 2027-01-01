@@ -10,6 +10,7 @@ import pytest
 
 from conftest import _ENV, commit_all, git, write_files
 from fakeinj import FakeInjector
+from hostcat import approve
 from harness import runstore
 from harness.gate.intake import extract_command, prepare_candidate
 from harness.policy import Policy, Source
@@ -93,6 +94,7 @@ REG = ("pypi.org", "files.pythonhosted.org")
 
 def test_an_idle_restart_is_accepted_with_the_window_closed_and_the_disk_kept(adapter, project, tmp_path):
     root, sha = project
+    approve(tmp_path / "home")
     run = runstore.start_run(tmp_path / "home", "t", sha, root)
     policy = Policy(Source.DECLARED, "p" * 64, checks=(), install="true", network_registries=REG)
     inj = FakeInjector()
@@ -110,6 +112,7 @@ def test_an_idle_restart_is_accepted_with_the_window_closed_and_the_disk_kept(ad
 
 def test_a_restarted_vm_with_an_open_install_window_is_refused(adapter, project, tmp_path):
     root, sha = project
+    approve(tmp_path / "home")
     run = runstore.start_run(tmp_path / "home", "t", sha, root)
     policy = Policy(Source.DECLARED, "p" * 64, checks=(), install="true", network_registries=REG)
     inj = FakeInjector()

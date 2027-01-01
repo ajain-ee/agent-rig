@@ -12,6 +12,7 @@ import subprocess
 import pytest
 
 from conftest import _ENV, git, make_patch
+from hostcat import approve
 from harness import runstore
 from harness.gate.baseline import BaselineCache, run_baseline
 from harness.gate.gate import run_gate, runnable_checks
@@ -46,6 +47,7 @@ def test_gatehouse_baseline_and_a_gate_with_a_replaced_vendored_wheel(tmp_path):
                    check=True, env=_ENV)
     sha = git(clone, "rev-parse", "HEAD")
     home = tmp_path / "home"
+    approve(home, *HOSTS)
     policy = Policy(Source.DECLARED, "g" * 64, checks=checks(), install=INSTALL, root="backend",
                     network_registries=HOSTS)
     new_run = lambda: runstore.start_run(home, "task", sha, clone)

@@ -7,6 +7,7 @@ import pytest
 
 from conftest import git
 from fakesbx import Behave, FakeSbx
+from hostcat import approve, open_gate
 from harness import runstore, safefs
 from harness.gate.baseline import (BaselineCache, BaselineInfra, baseline_key, run_baseline)
 from harness.gate.checks import (DEFAULT_BASELINE_TIMEOUT, TIMEOUT_CEILING, TIMEOUT_FLOOR, RunnableCheck,
@@ -36,6 +37,7 @@ def env(repo_factory, tmp_path):
     repo = repo_factory({"src/a.py": "x\n"})
     sha = git(repo, "rev-parse", "HEAD")
     root = tmp_path / "home"
+    approve(root)
     fake = FakeSbx()
     adapter = SbxAdapter(fake, clock=fake.clock)
     spec = CheckSpec(id="unit", junit="unit.xml")
@@ -142,7 +144,7 @@ def test_entry_with_the_wrong_key_or_checks_is_not_used(env):
 def test_symlinked_cache_location_is_refused(env, tmp_path):
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
-    env.cache.root.mkdir(parents=True)
+    env.cache.root.mkdir(parents=True, exist_ok=True)
     os.symlink(elsewhere, env.cache.root / "baselines")
     env.fake.then(*probe())
     with pytest.raises(safefs.UnsafePathError):

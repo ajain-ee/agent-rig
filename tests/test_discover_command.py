@@ -12,6 +12,7 @@ from conftest import git
 from fakesbx import Behave
 from test_discover_sources import FULL_LOCK, lock
 from test_setup import healthy, set_check
+from hostcat import approve
 from harness import policy as policy_mod
 from harness.cli import build_parser
 from harness.discover import proof as proof_mod
@@ -237,6 +238,7 @@ def test_the_real_baseline_over_a_fake_sbx_with_every_check_passing(repo_factory
     repo = repo_factory({"pyproject.toml": PYPROJECT, "uv.lock": FULL_LOCK, "Justfile": "lint:\n  ruff check .\n  mypy x\n"})
     fake, ctx = healthy()
     fake.then(Behave(), Behave(), Behave(seconds=2), Behave(seconds=3), Behave(seconds=2), Behave(seconds=3))
+    approve(tmp_path / "store")
     out = io.StringIO()
     code = discover_command(out, cwd=repo, ctx=ctx, store_root=tmp_path / "store", no_model=True)
     text = out.getvalue()
