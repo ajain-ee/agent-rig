@@ -137,6 +137,22 @@ def _gates(data) -> list[str]:
     return lines
 
 
+def _unstable(run) -> list[str]:
+    """Baseline tests that flipped between identical runs: not judged, listed on every run (spec: baseline-stability)."""
+    doc = _load(run, "baseline.json")
+    rows = []
+    for check_id, outcome in sorted(((doc or {}).get("outcomes") or {}).items()):
+        unstable = (outcome or {}).get("unstable") or []
+        if not unstable:
+            continue
+        ids = [str(u.get("id")) for u in unstable if isinstance(u, dict)]
+        more = f", and {len(ids) - 20} more" if len(ids) > 20 else ""
+        runs = (outcome or {}).get("runs", "?")
+        rows.append(f"- {code(check_id)}: {len(ids)} test(s) flipped between {runs} identical baseline runs and are not "
+                    f"judged: {', '.join(code(i) for i in ids[:20])}{more}")
+    return ["## Unstable tests", "", *rows] if rows else []
+
+
 def _cost(run, data, now: datetime | None) -> list[str]:
     sessions = _sessions(run)
     points = [CostPoint(s.get("session_id"), s.get("cost_usd_total", s.get("cost_usd"))) for s in sessions]
@@ -239,7 +255,7 @@ def render(run, data, now: datetime | None = None) -> str:
     now = now or run._clock()
     sections = [
         [f"# Run {run.run_id}", "", f"**Verdict:** {label}"],
-        _findings(run, data), _gates(data), _cost(run, data, now), _branch(run, data), _facts(run, data),
+        _findings(run, data), _gates(data), _unstable(run), _cost(run, data, now), _branch(run, data), _facts(run, data),
         _message(run), _network(run), _policy(data),
     ]
-    return "\n\n".join("\n".join(s) for s in sections) + "\n"
+    return "\n\n".join("\n".join(s) for s in sections if s) + "\n"

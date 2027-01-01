@@ -1,0 +1,96 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="nextest-run" tests="1366" skipped="0" failures="5" errors="0" uuid="4a76b913-50d3-412d-8c40-63a23a60dc56" timestamp="2026-12-31T21:25:24.671+05:30" time="1.253">
+    <testsuite name="globset" tests="351" skipped="0" errors="0" failures="0">
+        <testcase name="glob::tests::allow_unclosed_class_empty2" classname="globset" timestamp="2026-12-31T21:25:24.672+05:30" time="0.002" />
+        <testcase name="glob::tests::allow_unclosed_class_brace2" classname="globset" timestamp="2026-12-31T21:25:24.671+05:30" time="0.002" />
+        <testcase name="glob::tests::allow_unclosed_class_negated_empty" classname="globset" timestamp="2026-12-31T21:25:24.671+05:30" time="0.002" />
+        <testcase name="glob::tests::allow_unclosed_class_empty1" classname="globset" timestamp="2026-12-31T21:25:24.671+05:30" time="0.002" />
+        <testcase name="glob::tests::any1" classname="globset" timestamp="2026-12-31T21:25:24.672+05:30" time="0.002" />
+        <testcase name="glob::tests::allow_unclosed_class_single" classname="globset" timestamp="2026-12-31T21:25:24.671+05:30" time="0.003" />
+        <testcase name="glob::tests::allow_unclosed_class_brace3" classname="globset" timestamp="2026-12-31T21:25:24.671+05:30" time="0.003" />
+        <testcase name="glob::tests::allow_unclosed_class_negated_unclosed" classname="globset" timestamp="2026-12-31T21:25:24.671+05:30" time="0.003" />
+        <testcase name="glob::tests::allow_unclosed_class_many" classname="globset" timestamp="2026-12-31T21:25:24.671+05:30" time="0.003" />
+        <testcase name="glob::tests::allow_unclosed_class_brace1" classname="globset" timestamp="2026-12-31T21:25:24.672+05:30" time="0.004" />
+        <testcase name="glob::tests::any2" classname="globset" timestamp="2026-12-31T21:25:24.673+05:30" time="0.002" />
+        <testcase name="glob::tests::basename_empty" classname="globset" timestamp="2026-12-31T21:25:24.674+05:30" time="0.003" />
+        <testcase name="glob::tests::basename_trailing_separator" classname="globset" timestamp="2026-12-31T21:25:24.674+05:30" time="0.003" />
+        <testcase name="glob::tests::basename_negated_class" classname="globset" timestamp="2026-12-31T21:25:24.674+05:30" time="0.003" />
+        <testcase name="glob::tests::basename_parent_component" classname="globset" timestamp="2026-12-31T21:25:24.674+05:30" time="0.003" />
+        <testcase name="glob::tests::basename_class_miss" classname="globset" timestamp="2026-12-31T21:25:24.674+05:30" time="0.004" />
+        <testcase name="glob::tests::basename_class" classname="globset" timestamp="2026-12-31T21:25:24.674+05:30" time="0.004" />
+        <testcase name="glob::tests::class_literal_separator" classname="globset" timestamp="2026-12-31T21:25:24.676+05:30" time="0.002" />
+        <testcase name="glob::tests::class_excludes_separator" classname="globset" timestamp="2026-12-31T21:25:24.674+05:30" time="0.004" />
+        <testcase name="glob::tests::class_excludes_separator_range" classname="globset" timestamp="2026-12-31T21:25:24.675+05:30" time="0.004" />
+        <testcase name="glob::tests::class_includes_separator" classname="globset" timestamp="2026-12-31T21:25:24.675+05:30" time="0.004" />
+        <testcase name="glob::tests::cls1" classname="globset" timestamp="2026-12-31T21:25:24.677+05:30" time="0.002" />
+        <testcase name="glob::tests::cls13" classname="globset" timestamp="2026-12-31T21:25:24.678+05:30" time="0.001" />
+        <testcase name="glob::tests::class_separator_range" classname="globset" timestamp="2026-12-31T21:25:24.677+05:30" time="0.003" />
+        <testcase name="glob::tests::cls12" classname="globset" timestamp="2026-12-31T21:25:24.678+05:30" time="0.003" />
+        <testcase name="glob::tests::cls14" classname="globset" timestamp="2026-12-31T21:25:24.678+05:30" time="0.002" />
+        <testcase name="glob::tests::cls11" classname="globset" timestamp="2026-12-31T21:25:24.677+05:30" time="0.003" />
+        <testcase name="glob::tests::cls10" classname="globset" timestamp="2026-12-31T21:25:24.677+05:30" time="0.003" />
+        <testcase name="glob::tests::cls19" classname="globset" timestamp="2026-12-31T21:25:24.679+05:30" time="0.001" />
+        <testcase name="glob::tests::cls15" classname="globset" timestamp="2026-12-31T21:25:24.678+05:30" time="0.003" />
+        <testcase name="glob::tests::cls16" classname="globset" timestamp="2026-12-31T21:25:24.678+05:30" time="0.002" />
+        <testcase name="glob::tests::cls17" classname="globset" timestamp="2026-12-31T21:25:24.679+05:30" time="0.002" />
+        <testcase name="glob::tests::cls2" classname="globset" timestamp="2026-12-31T21:25:24.679+05:30" time="0.002" />
+        <testcase name="glob::tests::cls18" classname="globset" timestamp="2026-12-31T21:25:24.679+05:30" time="0.002" />
+        <testcase name="glob::tests::cls20" classname="globset" timestamp="2026-12-31T21:25:24.680+05:30" time="0.002" />
+        <testcase name="glob::tests::cls4" classname="globset" timestamp="2026-12-31T21:25:24.680+05:30" time="0.002" />
+        <testcase name="glob::tests::cls21" classname="globset" timestamp="2026-12-31T21:25:24.681+05:30" time="0.002" />
+        <testcase name="glob::tests::cls6" classname="globset" timestamp="2026-12-31T21:25:24.681+05:30" time="0.001" />
+        <testcase name="glob::tests::cls3" classname="globset" timestamp="2026-12-31T21:25:24.680+05:30" time="0.003" />
+        <testcase name="glob::tests::cls5" classname="globset" timestamp="2026-12-31T21:25:24.681+05:30" time="0.003" />
+        </testsuite>
+    <testsuite name="grep-cli" tests="27" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="grep-matcher" tests="27" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="grep-matcher::integration" tests="10" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="grep-pcre2" tests="4" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="grep-printer" tests="112" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="grep-regex" tests="26" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="grep-searcher" tests="82" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="ignore" tests="217" skipped="0" errors="0" failures="5">
+        <testcase name="dir::tests::absolute_parent" classname="ignore" timestamp="2026-12-31T21:25:24.907+05:30" time="0.005">
+            <failure message="thread 'dir::tests::absolute_parent' (1678) panicked at crates/ignore/src/dir.rs:1464:9" type="test failure with exit code 101">thread 'dir::tests::absolute_parent' (1678) panicked at crates/ignore/src/dir.rs:1464:9:
+assertion failed: ig2.matched("bar", false).is_ignore()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            </testcase>
+        <testcase name="dir::tests::absolute_parent_matchers_are_cached_across_roots" classname="ignore" timestamp="2026-12-31T21:25:24.908+05:30" time="0.004">
+            <failure message="thread 'dir::tests::absolute_parent_matchers_are_cached_across_roots' (1679) panicked at crates/ignore/src/dir.rs:1556:9" type="test failure with exit code 101">thread 'dir::tests::absolute_parent_matchers_are_cached_across_roots' (1679) panicked at crates/ignore/src/dir.rs:1556:9:
+assertion failed: tests.matched("build", true).is_ignore()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            </testcase>
+        <testcase name="dir::tests::multi_root_custom_ignore_order_independent" classname="ignore" timestamp="2026-12-31T21:25:24.919+05:30" time="0.006" />
+        <testcase name="incremental::tests::multiple_roots_keep_their_own_context" classname="ignore" timestamp="2026-12-31T21:25:24.978+05:30" time="0.003" />
+        <testcase name="incremental::tests::parent_loading_can_be_disabled" classname="ignore" timestamp="2026-12-31T21:25:24.979+05:30" time="0.004">
+            <failure message="thread 'incremental::tests::parent_loading_can_be_disabled' (1955) panicked at crates/ignore/src/incremental.rs:1031:9" type="test failure with exit code 101">thread 'incremental::tests::parent_loading_can_be_disabled' (1955) panicked at crates/ignore/src/incremental.rs:1031:9:
+assertion failed: matchedf(&amp;mut m, "parent-rule").is_ignore()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            </testcase>
+        <testcase name="incremental::tests::respects_git_repository_boundaries" classname="ignore" timestamp="2026-12-31T21:25:24.981+05:30" time="0.002">
+            <failure message="thread 'incremental::tests::respects_git_repository_boundaries' (1959) panicked at crates/ignore/src/incremental.rs:850:9" type="test failure with exit code 101">thread 'incremental::tests::respects_git_repository_boundaries' (1959) panicked at crates/ignore/src/incremental.rs:850:9:
+assertion failed: matchedf(&amp;mut m, "outside-rule").is_ignore()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            </testcase>
+        <testcase name="walk::tests::same_file_system" classname="ignore" timestamp="2026-12-31T21:25:25.017+05:30" time="0.005">
+            <failure message="thread 'walk::tests::same_file_system' (2455) panicked at crates/ignore/src/lib.rs:508:41" type="test failure with exit code 101">thread 'walk::tests::same_file_system' (2455) panicked at crates/ignore/src/lib.rs:508:41:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            </testcase>
+        </testsuite>
+    <testsuite name="ignore::gitignore_matched_path_or_any_parents_tests" tests="5" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="ignore::gitignore_skip_bom" tests="1" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="ripgrep::integration" tests="386" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="ripgrep::bin/rg" tests="118" skipped="0" errors="0" failures="0">
+        </testsuite>
+</testsuites>

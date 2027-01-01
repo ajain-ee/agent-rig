@@ -208,7 +208,7 @@ def test_lockfile_change_that_installs_is_judged_by_the_checks(env):
 
 
 def test_a_baseline_from_run_baseline_feeds_the_gate(env, tmp_path):
-    env.fake.then(Behave(), writes(OK))
+    env.fake.then(Behave(), writes(OK), Behave(), writes(OK))        # two probe runs
     cache = BaselineCache(tmp_path / "cache")
     base = run_baseline(env.adapter, env.repo, runstore.start_run(tmp_path / "home2", "t", env.sha, env.repo),
                         env.policy, runnable_checks(env.policy), cache, tool_versions="v")

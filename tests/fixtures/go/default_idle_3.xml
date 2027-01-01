@@ -1,0 +1,229 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites tests="3281" failures="15" errors="0" time="22.193256">
+	<testsuite tests="160" failures="0" time="0.213000" name="github.com/caddyserver/caddy/v2" timestamp="2026-12-31T22:15:03+05:30">
+		</testsuite>
+	<testsuite tests="3" failures="0" time="0.010000" name="github.com/caddyserver/caddy/v2/caddyconfig" timestamp="2026-12-31T22:15:03+05:30">
+		</testsuite>
+	<testsuite tests="170" failures="0" skipped="1" time="0.256000" name="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" timestamp="2026-12-31T22:15:03+05:30">
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzWrapUnbracedSiteIdempotent/seed#5" time="0.000000">
+			<skipped message="=== RUN   FuzzWrapUnbracedSiteIdempotent/seed#5&#10;    formatter_braced_test.go:85: &#10;--- SKIP: FuzzWrapUnbracedSiteIdempotent/seed#5 (0.00s)&#10;" />
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestDiscoverImportedFiles" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestDiscoverIgnoresNonDirectiveImport" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestDiscoverImportBeforeSnippetDeclarationIsFile" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestDiscoverImportInsideNamedRoute" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestDiscoverRecursiveImportArgs" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestDiscoverRepeatedImportArgs" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestDiscoverDeduplicatesSymlinksAndCycles" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestDiscoverExpandsEnvironmentBeforeLexing" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestDiscoverIgnoresImportsInUnusedSnippetAndImportBlock" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestDiscoverQuotedImportDirective" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestAllTokens" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestDirectiveImport" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestArgsReplacerOutOfBoundsIndex" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="TestAcceptSiteImportWithBraces" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzWrapUnbracedSiteIdempotent/seed#0" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzWrapUnbracedSiteIdempotent/seed#1" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzWrapUnbracedSiteIdempotent/seed#2" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzWrapUnbracedSiteIdempotent/seed#3" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzWrapUnbracedSiteIdempotent/seed#4" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzWrapUnbracedSiteIdempotent/seed#6" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzWrapUnbracedSiteIdempotent" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatIdempotent/seed#0" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatIdempotent/seed#1" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatIdempotent/seed#2" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatIdempotent/seed#3" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatIdempotent/seed#4" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatIdempotent/seed#5" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatIdempotent/seed#6" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatIdempotent/seed#7" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatIdempotent/seed#8" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatIdempotent/seed#9" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatIdempotent/seed#10" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatIdempotent" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatNoPanic/seed#0" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatNoPanic/seed#1" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatNoPanic/seed#2" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatNoPanic" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatSemanticPreserve/seed#0" time="0.000000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddyconfig/caddyfile" name="FuzzFormatSemanticPreserve" time="0.000000" />
+	</testsuite>
+	<testsuite tests="75" failures="0" time="0.824000" name="github.com/caddyserver/caddy/v2/caddyconfig/httpcaddyfile" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/caddyconfig/warning" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="4" failures="0" time="0.144000" name="github.com/caddyserver/caddy/v2/caddytest" timestamp="2026-12-31T22:15:05+05:30">
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest" name="TestLoadUnorderedJSON" time="0.010000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest" name="TestCheckID" time="0.030000" />
+		</testsuite>
+	<testsuite tests="484" failures="15" skipped="1" time="20.461000" name="github.com/caddyserver/caddy/v2/caddytest/integration" timestamp="2026-12-31T22:15:05+05:30">
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestH2ListenerWithTLS" time="0.060000">
+			<failure message="Failed" type="">=== RUN   TestH2ListenerWithTLS
+{"level":"info","ts":1798735508.2348855,"logger":"admin.api","msg":"received request","method":"GET","host":"localhost:2999","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"45616","headers":{"User-Agent":["Go-http-client/1.1"],"Accept-Encoding":["gzip"]}}
+{"level":"info","ts":1798735508.2350004,"logger":"admin.api","msg":"received request","method":"GET","ho</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolV1WithH1" time="1.010000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolV1WithH1
+{"level":"info","ts":1798735509.6970296,"msg":"stopped previous server","address":"localhost:2999"}
+{"level":"info","ts":1798735509.6970375,"msg":"maxprocs: Leaving GOMAXPROCS=10: CPU quota undefined"}
+{"level":"info","ts":1798735509.6970387,"msg":"using config from file","file":"/tmp/1499702284"}
+{"level":"info","ts":1798735509.6970394,"msg":"adapted config to </failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolV2WithH1" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolV2WithH1
+{"level":"info","ts":1798735510.709265,"logger":"admin.api","msg":"received request","method":"GET","host":"localhost:2999","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"42748","headers":{"User-Agent":["Go-http-client/1.1"],"Accept-Encoding":["gzip"]}}
+{"level":"info","ts":1798735510.7094748,"logger":"admin.api","msg":"received request","method":"GET",</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolV1WithH2C" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolV1WithH2C
+{"level":"info","ts":1798735510.7134593,"logger":"admin.api","msg":"received request","method":"GET","host":"localhost:2999","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"42752","headers":{"User-Agent":["Go-http-client/1.1"],"Accept-Encoding":["gzip"]}}
+{"level":"info","ts":1798735510.7136264,"logger":"admin.api","msg":"received request","method":"GET</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolV2WithH2C" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolV2WithH2C
+{"level":"info","ts":1798735510.7171075,"logger":"admin.api","msg":"received request","method":"GET","host":"localhost:2999","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"42768","headers":{"User-Agent":["Go-http-client/1.1"],"Accept-Encoding":["gzip"]}}
+{"level":"info","ts":1798735510.7172346,"logger":"admin.api","msg":"received request","method":"GET</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolV2WithH2CMultipleRequests" time="0.010000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolV2WithH2CMultipleRequests
+{"level":"info","ts":1798735510.720396,"logger":"admin.api","msg":"received request","method":"GET","host":"localhost:2999","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"42780","headers":{"User-Agent":["Go-http-client/1.1"],"Accept-Encoding":["gzip"]}}
+{"level":"info","ts":1798735510.7205148,"logger":"admin.api","msg":"received request</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolV1WithH2" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolV1WithH2
+{"level":"info","ts":1798735510.7275934,"logger":"admin.api","msg":"received request","method":"GET","host":"localhost:2999","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"42784","headers":{"Accept-Encoding":["gzip"],"User-Agent":["Go-http-client/1.1"]}}
+{"level":"info","ts":1798735510.7277236,"logger":"admin.api","msg":"received request","method":"GET"</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolV2WithH2" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolV2WithH2
+{"level":"info","ts":1798735510.7303271,"logger":"admin.api","msg":"received request","method":"GET","host":"localhost:2999","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"42804","headers":{"User-Agent":["Go-http-client/1.1"],"Accept-Encoding":["gzip"]}}
+{"level":"info","ts":1798735510.7304177,"logger":"admin.api","msg":"received request","method":"GET"</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolServerAndProxy/h1-v1" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolServerAndProxy/h1-v1
+{"level":"info","ts":1798735510.733499,"logger":"admin.api","msg":"received request","method":"GET","host":"localhost:2999","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"42818","headers":{"Accept-Encoding":["gzip"],"User-Agent":["Go-http-client/1.1"]}}
+{"level":"info","ts":1798735510.733665,"logger":"admin.api","msg":"received request","met</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolServerAndProxy/h1-v2" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolServerAndProxy/h1-v2
+{"level":"info","ts":1798735510.7370005,"logger":"admin.api","msg":"received request","method":"GET","host":"localhost:2999","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"42834","headers":{"User-Agent":["Go-http-client/1.1"],"Accept-Encoding":["gzip"]}}
+{"level":"info","ts":1798735510.737109,"logger":"admin.api","msg":"received request","me</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolServerAndProxy/h2c-v1" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolServerAndProxy/h2c-v1
+{"level":"info","ts":1798735510.74018,"logger":"admin.api","msg":"received request","method":"GET","host":"localhost:2999","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"42836","headers":{"User-Agent":["Go-http-client/1.1"],"Accept-Encoding":["gzip"]}}
+{"level":"info","ts":1798735510.7402663,"logger":"admin.api","msg":"received request","me</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolServerAndProxy/h2c-v2" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolServerAndProxy/h2c-v2
+{"level":"info","ts":1798735510.743659,"logger":"admin.api","msg":"received request","method":"GET","host":"localhost:2999","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"42844","headers":{"User-Agent":["Go-http-client/1.1"],"Accept-Encoding":["gzip"]}}
+{"level":"info","ts":1798735510.7437692,"logger":"admin.api","msg":"received request","m</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolServerAndProxy/h2-v1" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolServerAndProxy/h2-v1
+{"level":"info","ts":1798735510.7472653,"logger":"admin.api","msg":"received request","method":"GET","host":"localhost:2999","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"42858","headers":{"User-Agent":["Go-http-client/1.1"],"Accept-Encoding":["gzip"]}}
+{"level":"info","ts":1798735510.7473497,"logger":"admin.api","msg":"received request","m</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolServerAndProxy/h2-v2" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolServerAndProxy/h2-v2
+{"level":"info","ts":1798735510.7509074,"logger":"admin.api","msg":"received request","method":"GET","host":"localhost:2999","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"42888","headers":{"User-Agent":["Go-http-client/1.1"],"Accept-Encoding":["gzip"]}}
+{"level":"info","ts":1798735510.7510142,"logger":"admin.api","msg":"received request","m</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestProxyProtocolServerAndProxy" time="0.020000">
+			<failure message="Failed" type="">=== RUN   TestProxyProtocolServerAndProxy
+--- FAIL: TestProxyProtocolServerAndProxy (0.02s)
+</failure>
+		</testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestACMEServerWithDefaults" time="1.600000" />
+		<testcase classname="github.com/caddyserver/caddy/v2/caddytest/integration" name="TestReverseProxySNIPlaceHolder" time="0.010000" />
+		</testsuite>
+	<testsuite tests="68" failures="0" time="0.110000" name="github.com/caddyserver/caddy/v2/cmd" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/cmd/caddy" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="3" failures="0" time="0.003000" name="github.com/caddyserver/caddy/v2/internal" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="2" failures="0" time="0.014000" name="github.com/caddyserver/caddy/v2/internal/filesystems" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="1" failures="0" time="3.454000" name="github.com/caddyserver/caddy/v2/internal/headercheck" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="1" failures="0" time="0.006000" name="github.com/caddyserver/caddy/v2/internal/metrics" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="18" failures="0" time="0.005000" name="github.com/caddyserver/caddy/v2/internal/systemd" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/internal/testmocks" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="5" failures="0" time="0.009000" name="github.com/caddyserver/caddy/v2/modules/caddyevents" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/modules/caddyevents/eventsconfig" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/modules/caddyfs" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="681" failures="0" time="9.775000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="44" failures="0" time="4.652000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/caddyauth" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="159" failures="0" time="0.123000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/encode" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/encode/brotli" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/encode/gzip" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="1" failures="0" time="0.019000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/encode/zstd" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="123" failures="0" skipped="2" time="0.183000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/fileserver" timestamp="2026-12-31T22:15:05+05:30">
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/fileserver" name="TestFileMatcherRootRelative//tmp/TestFileMatcherRootRelative3931453493/001" time="0.000000" />
+		</testsuite>
+	<testsuite tests="19" failures="0" time="0.017000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/intercept" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/logging" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="18" failures="0" time="0.017000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/map" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="35" failures="0" time="0.004000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/proxyprotocol" timestamp="2026-12-31T22:15:05+05:30">
+		</testsuite>
+	<testsuite tests="1" failures="0" time="0.034000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/push" timestamp="2026-12-31T22:15:06+05:30">
+		</testsuite>
+	<testsuite tests="9" failures="0" time="0.030000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/requestbody" timestamp="2026-12-31T22:15:06+05:30">
+		</testsuite>
+	<testsuite tests="465" failures="0" time="3.294000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/reverseproxy" timestamp="2026-12-31T22:15:07+05:30">
+		</testsuite>
+	<testsuite tests="133" failures="0" time="1.369000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/reverseproxy/fastcgi" timestamp="2026-12-31T22:15:07+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/reverseproxy/forwardauth" timestamp="2026-12-31T22:15:07+05:30">
+		</testsuite>
+	<testsuite tests="84" failures="0" time="0.069000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/rewrite" timestamp="2026-12-31T22:15:07+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/standard" timestamp="2026-12-31T22:15:07+05:30">
+		</testsuite>
+	<testsuite tests="38" failures="0" time="0.085000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/templates" timestamp="2026-12-31T22:15:07+05:30">
+		</testsuite>
+	<testsuite tests="8" failures="0" time="3.789000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/timeouts" timestamp="2026-12-31T22:15:08+05:30">
+		</testsuite>
+	<testsuite tests="20" failures="0" time="0.073000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/tracing" timestamp="2026-12-31T22:15:08+05:30">
+		</testsuite>
+	<testsuite tests="23" failures="0" time="0.107000" name="github.com/caddyserver/caddy/v2/modules/caddypki" timestamp="2026-12-31T22:15:08+05:30">
+		</testsuite>
+	<testsuite tests="21" failures="0" time="5.007000" name="github.com/caddyserver/caddy/v2/modules/caddypki/acmeserver" timestamp="2026-12-31T22:15:09+05:30">
+		</testsuite>
+	<testsuite tests="238" failures="0" time="0.637000" name="github.com/caddyserver/caddy/v2/modules/caddytls" timestamp="2026-12-31T22:15:09+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/modules/caddytls/distributedstek" timestamp="2026-12-31T22:15:09+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/modules/caddytls/standardstek" timestamp="2026-12-31T22:15:09+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/modules/filestorage" timestamp="2026-12-31T22:15:09+05:30">
+		</testsuite>
+	<testsuite tests="32" failures="0" time="0.027000" name="github.com/caddyserver/caddy/v2/modules/internal/network" timestamp="2026-12-31T22:15:09+05:30">
+		</testsuite>
+	<testsuite tests="134" failures="0" time="0.079000" name="github.com/caddyserver/caddy/v2/modules/logging" timestamp="2026-12-31T22:15:09+05:30">
+		</testsuite>
+	<testsuite tests="1" failures="0" time="0.009000" name="github.com/caddyserver/caddy/v2/modules/metrics" timestamp="2026-12-31T22:15:09+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/modules/standard" timestamp="2026-12-31T22:15:09+05:30">
+		</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/notify" timestamp="2026-12-31T22:15:09+05:30">
+		</testsuite>
+</testsuites>

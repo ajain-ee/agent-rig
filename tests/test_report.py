@@ -217,3 +217,17 @@ def test_a_report_for_a_gated_outcome_still_names_the_patch(run):
 def test_the_report_is_written_through_end(run):
     run.end(data(passing()))
     assert (run.path / "report.md").read_text().startswith(f"# Run {run.run_id}\n")
+
+
+def test_unstable_baseline_tests_are_listed_on_every_run(run):
+    doc = {"outcomes": {"unit": {"runs": 3, "unstable": [{"id": "pkg::flip", "seen": ["passed", "failed"], "flips": 1}]},
+                        "lint": {"runs": 1, "unstable": []}}}
+    (run.path / "baseline.json").write_text(json.dumps(doc))
+    text = render(run, data(passing()))
+    assert "## Unstable tests" in text and "`pkg::flip`" in text and "3 identical baseline runs" in text
+    assert "lint" not in text.split("## Unstable tests")[1].split("## ")[0]
+
+
+def test_no_unstable_section_when_nothing_flipped(run):
+    (run.path / "baseline.json").write_text(json.dumps({"outcomes": {"unit": {"runs": 2, "unstable": []}}}))
+    assert "Unstable tests" not in render(run, data(passing()))

@@ -17,7 +17,7 @@ from typing import Callable, Mapping, Sequence
 from ..policy import Policy
 from ..runstore import Run
 from ..sandbox.base import SandboxAdapter, SandboxError, require, sandbox_name, sandbox_session
-from ..verdict.engine import judge, plan_reruns
+from ..verdict.engine import is_noop_command, judge, plan_reruns
 from ..verdict.types import CheckOutcome, Evidence, GateResult
 from .checks import RunnableCheck, choose_timeout, outcomes, run_checks
 from .intake import IntakeResult, prepare_candidate, store_intake
@@ -75,7 +75,8 @@ def run_gate(adapter: SandboxAdapter, repo: Path, run: Run, policy: Policy, base
                 emit("gate.ended", n=n, status=first.status.value)
                 return GateRun(first, cand.result, lock, notes=_notes(policy))
             evidence = Evidence(tuple(c.spec for c in checks), dict(baseline), first,
-                                secrets=cand.result.secrets)
+                                secrets=cand.result.secrets,
+                                noop_checks=tuple(c.spec.id for c in checks if is_noop_command(c.command)))
             again = plan_reruns(evidence)
             rerun: dict[str, CheckOutcome] = {}
             if again:

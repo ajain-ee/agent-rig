@@ -15,7 +15,7 @@ def roundtrip(cls, obj):
 def test_check_outcome_roundtrip():
     o = CheckOutcome(
         check_id="unit", exit_code=1, run_state=RunState.TIMED_OUT, duration=2.5,
-        tests=(TestResult("a::b", TestStatus.XFAIL, file="a.py", message="m"),),
+        tests=(TestResult("a::b", TestStatus.SKIPPED, file="a.py", message="m", count=3, failed_count=1),),
         coverage=Coverage((CoverageFile("a.py", (1, 2), (3,), 0.66),)),
     )
     assert roundtrip(CheckOutcome, o) == o

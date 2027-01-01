@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from . import safefs
-from .gate.baseline import BaselineCache, BaselineInfra, run_baseline
+from .gate.baseline import BaselineCache, BaselineInfra, BaselineUnstable, run_baseline
 from .gate.gate import runnable_checks
 from .injector import InjectorUnreachable, model_injector
 from .injector.credential import CredentialError
@@ -56,5 +56,7 @@ def execute(run, policy, task: str, may_change: tuple[str, ...], repo: Path, sto
                                    ensure_vm=ensure_ready)
                 _record_network(adapter, run, vm)
                 return outcome
+    except BaselineUnstable as exc:
+        return LoopOutcome(OUTCOME_ESCALATE, "unstable-check", exc.reason, None, 0, (f"0: {exc.reason}",))
     except (SandboxError, BaselineInfra, CredentialError) as exc:     # InjectorUnreachable is a SandboxError
         return _infra(f"{type(exc).__name__}: {exc}")

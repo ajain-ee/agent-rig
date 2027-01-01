@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from typing import Sequence
+
 from harness.parsers.coverage import parse_cobertura
-from harness.parsers.junit import parse_junit
+from harness.parsers.junit import parse_junit, parse_junit_files
 from harness.verdict.types import CheckOutcome, CheckSpec, RunState, Unparseable
 
 
@@ -14,6 +16,8 @@ def build_outcome(
     run_state: RunState = RunState.EXITED,
     duration: float | None = None,
     junit: bytes | None = None,
+    junit_files: Sequence[tuple[str, bytes]] | None = None,
+    junit_error: str | None = None,
     coverage: bytes | None = None,
 ) -> CheckOutcome:
     """Parse declared reports. A declared report that is absent or unparseable
@@ -21,9 +25,23 @@ def build_outcome(
     errors: list[str] = []
     tests = None
     cov = None
+    missing = False
 
-    if spec.junit is not None:
+    if junit_error is not None and spec.junit is not None:
+        errors.append(f"{spec.id}: {junit_error}")
+    elif isinstance(spec.junit, tuple):
+        if not junit_files:
+            missing = True
+            errors.append(f"{spec.id}: declared JUnit report {', '.join(spec.junit)} is missing")
+        else:
+            parsed = parse_junit_files(junit_files)
+            if isinstance(parsed, Unparseable):
+                errors.append(f"{spec.id}: {parsed.file} unparseable ({parsed.reason})")
+            else:
+                tests = parsed
+    elif spec.junit is not None:
         if junit is None:
+            missing = True
             errors.append(f"{spec.id}: declared JUnit report {spec.junit} is missing")
         else:
             parsed = parse_junit(junit, spec.junit)
@@ -50,4 +68,5 @@ def build_outcome(
         tests=tests,
         coverage=cov,
         report_error="; ".join(errors) if errors else None,
+        report_missing=missing,
     )

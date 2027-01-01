@@ -242,7 +242,8 @@ def test_the_cli_has_a_doctor_command_with_flags():
 
 import json
 
-from harness.gate.baseline import BaselineCache, BaselineInfra, BaselineResult, baseline_key
+from harness.gate.baseline import BaselineCache, BaselineInfra, BaselineResult, baseline_key, stability_part
+from harness.gate.gate import runnable_checks
 from harness.verdict.types import CheckOutcome, TestResult, TestStatus
 
 
@@ -368,7 +369,8 @@ def test_a_cached_baseline_is_reused_and_creates_no_vm(repo_factory, tmp_path):
     from harness.sandbox.sbx import SbxAdapter
     tv = SbxAdapter(ctx.runner, sbx=ctx.sbx).tool_version()
     cache = BaselineCache(tmp_path / "store")
-    cache.put(baseline_key(facts.base_sha, policy.sha256, policy.install, tv, root=policy.root),
+    cache.put(baseline_key(facts.base_sha, policy.sha256, policy.install, tv, root=policy.root,
+                           stability=stability_part(runnable_checks(policy))),
               {"unit": outcome(tests=results_of(TestStatus.PASSED))})
     out = io.StringIO()
     vms_before = len([c for c in fake.calls if c[1] == "create"])
@@ -417,3 +419,34 @@ def test_doctor_baseline_on_the_tiny_uv_project_passes_with_the_inferred_registr
     assert set(ad.list_names("harness-")) == before                  # no VM left behind
     assert "PASS  install" in text and "FAIL" not in text.split("baseline:")[1], text
     assert "check pytest" in text and code == 0
+
+
+# -- S11: the new policy keys ---------------------------------------------------------------------------------
+
+def test_a_bad_stability_key_fails_the_policy_line(repo_factory):
+    bad = "checks:\n  - {id: unit, run: pytest, reports: {junit: u.xml}, stability: {max_runs: 9}}\n"
+    got = findings(repo_factory({".harness.yaml": bad}))
+    assert got["policy"].status is Status.FAIL and "max_runs" in got["policy"].message and "cap of 5" in got["policy"].message
+
+
+def test_an_unsafe_report_pattern_fails_the_policy_line(repo_factory):
+    bad = "checks:\n  - {id: unit, run: mvn test, reports: {junit: ['../x/*.xml']}}\n"
+    got = findings(repo_factory({".harness.yaml": bad}))
+    assert got["policy"].status is Status.FAIL and "unit" in got["policy"].message
+
+
+def test_a_check_with_no_report_warns(repo_factory):
+    text = "checks:\n  - {id: unit, run: mvn test}\n"
+    got = findings(repo_factory({".harness.yaml": text}))
+    assert got["evidence"].status is Status.WARN and "no junit report for: unit" in got["evidence"].message
+
+
+def test_pattern_reports_count_as_a_report(repo_factory):
+    text = "checks:\n  - {id: unit, run: mvn test, reports: {junit: ['target/surefire-reports/TEST-*.xml']}}\n"
+    assert findings(repo_factory({".harness.yaml": text}))["evidence"].status is Status.PASS
+
+
+def test_an_unstable_baseline_is_reported_by_the_baseline_layer(repo_factory, tmp_path):
+    from harness.gate.baseline import BaselineUnstable
+    code, out, _ = baseline_doctor(tmp_path, ready(repo_factory), stub(raises=BaselineUnstable("unit: 6 of 10 unstable")))
+    assert code == 1 and "unit: 6 of 10 unstable" in out and "unstable_threshold" in out

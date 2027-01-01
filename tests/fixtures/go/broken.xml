@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="19" failures="1" errors="1" time="0.937277">
+	<testsuite tests="0" failures="0" time="0.000000" name="" timestamp="0001-01-01T00:00:00Z">
+		<properties>
+			<property name="go.version" value="go1.27.0 linux/arm64"></property>
+		</properties>
+	</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/fileserver" timestamp="2026-12-31T21:29:02+05:30">
+		<properties>
+			<property name="go.version" value="go1.27.0 linux/arm64"></property>
+		</properties>
+		<testcase classname="" name="TestMain" time="0.000000">
+			<failure message="Failed" type="">FAIL&#x9;github.com/caddyserver/caddy/v2/modules/caddyhttp/fileserver [build failed]&#xA;</failure>
+		</testcase>
+	</testsuite>
+	<testsuite tests="19" failures="0" time="0.010000" name="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" timestamp="2026-12-31T21:29:03+05:30">
+		<properties>
+			<property name="go.version" value="go1.27.0 linux/arm64"></property>
+		</properties>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestDynamicReplacementExpandedOnce/X-Test/invalid=false" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestDynamicReplacementExpandedOnce/X-Test/invalid=true" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestDynamicReplacementExpandedOnce/*/invalid=false" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestDynamicReplacementExpandedOnce/*/invalid=true" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestDynamicReplacementExpandedOnce" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestHandler" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestHeaderOpsSetMultipleCookies/Set-Cookie" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestHeaderOpsSetMultipleCookies/set-cookie" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestHeaderOpsSetMultipleCookies/sEt-CoOkIe" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestHeaderOpsSetMultipleCookies/{cookie_header}" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestHeaderOpsSetMultipleCookies/set-{cookie_suffix}" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestHeaderOpsSetMultipleCookies" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestHandlerProvisionSetCollision/request" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestHandlerProvisionSetCollision/response" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestHandlerProvisionSetCollision" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestContainsPlaceholders" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestHeaderProvisionSkipsPlaceholders" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestPlaceholderInSearchRegexp" time="0.000000"></testcase>
+		<testcase classname="github.com/caddyserver/caddy/v2/modules/caddyhttp/headers" name="TestReplaceDoesNotMutateSharedValues" time="0.000000"></testcase>
+	</testsuite>
+</testsuites>

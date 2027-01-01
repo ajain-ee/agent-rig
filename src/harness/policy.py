@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import posixpath
 import re
+from fnmatch import fnmatchcase
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -22,7 +23,8 @@ import yaml
 from yaml.events import AliasEvent
 
 from . import gitutil
-from .verdict.types import CheckSpec
+from .gate.paths import DEFAULT_PROTECTED, path_match
+from .verdict.types import HARD_MAX_RUNS, CheckSpec, Stability
 
 POLICY_PATH = ".harness.yaml"
 MAX_POLICY_BYTES = 1024 * 1024
@@ -261,6 +263,90 @@ def _report_name(m: Mapping[str, Any], key: str, path: str, errs: _Errors) -> st
     return name
 
 
+_GLOB_CHARS = set("*?[")
+
+
+def _hits_protected(pattern: str, protected: tuple[str, ...]) -> bool:
+    """True when a report pattern could match a protected path. Conservative: checks the pattern text as a path,
+    and every literal protected file or directory against the pattern."""
+    for prot in (*DEFAULT_PROTECTED, *protected):
+        if path_match(prot, pattern):
+            return True
+        literal = prot.rstrip("/")
+        if literal and not (_GLOB_CHARS & set(literal)):
+            if prot.endswith("/"):
+                if pattern.startswith(literal + "/") or ("/" + literal + "/") in pattern:
+                    return True
+            elif fnmatchcase(literal, pattern) or fnmatchcase(pattern.rsplit("/", 1)[-1], literal):
+                return True
+    return False
+
+
+def _report_spec(m: Mapping[str, Any], path: str, protected: tuple[str, ...], errs: _Errors,
+                 check_id: str | None) -> str | tuple[str, ...] | None:
+    """``reports.junit``: a plain file name in the output directory, or root-relative glob patterns."""
+    if "junit" not in m:
+        return None
+    v = m["junit"]
+    if not isinstance(v, list):
+        return _report_name(m, "junit", path, errs)
+    where = f"{path}.junit"
+    if not v:
+        errs.add(where, "expected at least one pattern")
+        return None
+    out: list[str] = []
+    for i, pat in enumerate(v):
+        name = f"{where}[{i}]"
+        label = f"check {check_id!r} pattern {pat!r}" if check_id else f"pattern {pat!r}"
+        if not isinstance(pat, str) or not pat.strip():
+            errs.add(name, "expected a non-empty string")
+            continue
+        parts = pat.split("/")
+        if pat.startswith("/") or "\\" in pat or "\x00" in pat or ".." in parts:
+            errs.add(name, f"{label}: must be relative to the project root (no leading '/', no '..')")
+        elif any(p == "" for p in parts[:-1]) or parts[-1] in ("", ".") or pat.endswith("/"):
+            errs.add(name, f"{label}: must name files, not a directory")
+        elif _hits_protected(pat, protected):
+            errs.add(name, f"{label}: matches a protected path")
+        else:
+            out.append(pat)
+    return tuple(out) if len(out) == len(v) else None
+
+
+def _stability(raw: Any, path: str, errs: _Errors) -> Stability:
+    d = Stability()
+    if raw is None:
+        return d
+    where = f"{path}.stability"
+    if not isinstance(raw, dict):
+        errs.add(where, f"expected a mapping, got {type(raw).__name__}")
+        return d
+    _unknown(raw, ("min_runs", "max_runs", "unstable_threshold"), where, errs)
+    min_runs, max_runs, thr = d.min_runs, d.max_runs, d.unstable_threshold
+    if "min_runs" in raw:
+        if _is_int(raw["min_runs"]) and raw["min_runs"] >= 2:
+            min_runs = raw["min_runs"]
+        else:
+            errs.add(f"{where}.min_runs", "expected an integer of at least 2")
+    if "max_runs" in raw:
+        v = raw["max_runs"]
+        if not _is_int(v) or v < 2:
+            errs.add(f"{where}.max_runs", "expected an integer of at least 2")
+        elif v > HARD_MAX_RUNS:
+            errs.add(f"{where}.max_runs", f"{v} is over the cap of {HARD_MAX_RUNS}")
+        else:
+            max_runs = v
+    if "unstable_threshold" in raw:
+        v = raw["unstable_threshold"]
+        if _is_num(v) and 0 <= v <= 1:
+            thr = float(v)
+        else:
+            errs.add(f"{where}.unstable_threshold", "expected a number from 0 to 1")
+    if min_runs > max_runs:
+        errs.add(f"{where}.min_runs", f"min_runs ({min_runs}) is above max_runs ({max_runs})")
+    return Stability(min_runs, max_runs, thr)
+
+
 def _dedupe(*groups: tuple[str, ...]) -> tuple[str, ...]:
     seen: dict[str, None] = {}
     for g in groups:
@@ -270,13 +356,14 @@ def _dedupe(*groups: tuple[str, ...]) -> tuple[str, ...]:
 
 
 def _validate_check(
-    raw: Any, idx: int, repo_may_change: tuple[str, ...], task_may_change: tuple[str, ...], errs: _Errors
+    raw: Any, idx: int, repo_may_change: tuple[str, ...], task_may_change: tuple[str, ...], errs: _Errors,
+    protected: tuple[str, ...] = (),
 ) -> PolicyCheck | None:
     path = f"checks[{idx}]"
     if not isinstance(raw, dict):
         errs.add(path, f"expected a mapping, got {type(raw).__name__}")
         return None
-    _unknown(raw, ("id", "run", "reports", "run_subset", "tier", "may_change"), path, errs)
+    _unknown(raw, ("id", "run", "reports", "run_subset", "tier", "may_change", "stability"), path, errs)
 
     cid = None
     if "id" not in raw:
@@ -299,10 +386,11 @@ def _validate_check(
             errs.add(f"{path}.reports", f"expected a mapping, got {type(rep).__name__}")
         else:
             _unknown(rep, ("junit", "coverage"), f"{path}.reports", errs)
-            junit = _report_name(rep, "junit", f"{path}.reports", errs)
+            junit = _report_spec(rep, f"{path}.reports", protected, errs, cid)
             coverage = _report_name(rep, "coverage", f"{path}.reports", errs)
 
     run_subset = _opt_str(raw, "run_subset", path, errs)
+    stability = _stability(raw.get("stability"), path, errs)
 
     tier = 0
     if "tier" in raw:
@@ -325,6 +413,7 @@ def _validate_check(
         may_change=_dedupe(repo_may_change, task_may_change, check_mc),
         tier=tier,
         hidden=False,
+        stability=stability,
     )
     return PolicyCheck(spec=spec, run=run, run_subset=run_subset, source=Source.DECLARED)
 
@@ -426,7 +515,7 @@ def validate_policy(
         else:
             seen: set[str] = set()
             for i, raw in enumerate(raw_checks):
-                pc = _validate_check(raw, i, repo_mc, task_may_change, errs)
+                pc = _validate_check(raw, i, repo_mc, task_may_change, errs, protected)
                 if pc is None:
                     continue
                 if pc.id in seen:

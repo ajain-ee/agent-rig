@@ -13,10 +13,18 @@ from harness.gate.checks import (DEFAULT_BASELINE_TIMEOUT, TIMEOUT_CEILING, TIME
                                  choose_timeout)
 from harness.policy import Policy, Source
 from harness.sandbox.sbx import SbxAdapter
-from harness.verdict.types import CheckSpec, RunState, TestStatus
+from harness.verdict.types import CheckSpec, RunState, Stability, TestStatus
 
 JUNIT = (b'<testsuite><testcase classname="a" name="ok" time="0.1"/>'
          b'<testcase classname="a" name="old_fail"><failure message="bad">trace</failure></testcase></testsuite>')
+
+
+def probe(n=2, **kw):
+    """n probe runs, each: the VM's preparation, then the check."""
+    out = []
+    for _ in range(n):
+        out += [Behave(), report(**kw)]
+    return out
 
 
 def report(vm_files_path="/tmp/harness-out/unit.xml", data=JUNIT):
@@ -56,7 +64,7 @@ def creates(fake):
 
 
 def test_baseline_records_failures_and_durations_and_cleans_up(env):
-    env.fake.then(Behave(), report())                      # check-empty, the check
+    env.fake.then(*probe())                      # check-empty, the check
     run = env.new_run()
     res = go(env, run)
     out = res.outcomes["unit"]
@@ -71,7 +79,7 @@ def test_baseline_records_failures_and_durations_and_cleans_up(env):
 
 
 def test_same_key_is_a_cache_hit_with_no_vm(env):
-    env.fake.then(Behave(), report())
+    env.fake.then(*probe())
     first = go(env)
     env.fake.calls.clear()
     run2 = env.new_run()
@@ -83,7 +91,7 @@ def test_same_key_is_a_cache_hit_with_no_vm(env):
 
 
 def test_every_key_part_causes_a_rerun(env):
-    env.fake.then(Behave(), report())
+    env.fake.then(*probe())
     go(env)
     cases = [
         (dict(policy=Policy(Source.DECLARED, "q" * 64)), 0),                      # policy hash
@@ -92,7 +100,7 @@ def test_every_key_part_causes_a_rerun(env):
     ]
     for kwargs, extra in cases:
         env.fake.calls.clear()
-        env.fake.then(Behave(), *[Behave()] * extra, report())
+        env.fake.then(*([Behave(), *[Behave()] * extra, report()] * 2))
         res = go(env, **kwargs)
         assert not res.from_cache, kwargs
         assert creates(env.fake), kwargs
@@ -103,30 +111,31 @@ def test_key_parts_all_matter():
     for other in (baseline_key("b" * 40, "p", "uv sync", "v1"), baseline_key("a" * 40, "q", "uv sync", "v1"),
                   baseline_key("a" * 40, "p", None, "v1"), baseline_key("a" * 40, "p", "uv sync", "v2"),
                   baseline_key("a" * 40, "p", "uv sync", "v1", hidden_hash="h"),
-                  baseline_key("a" * 40, "p", "uv sync", "v1", root="backend")):
+                  baseline_key("a" * 40, "p", "uv sync", "v1", root="backend"),
+                  baseline_key("a" * 40, "p", "uv sync", "v1", stability='{"unit":[2,4,0.2]}')):
         assert other.key() != base.key()
     assert baseline_key("a" * 40, "p", "uv sync", "v1").key() == base.key()
 
 
 def test_corrupt_cache_entry_is_ignored_and_replaced(env):
-    env.fake.then(Behave(), report())
+    env.fake.then(*probe())
     first = go(env)
     path = env.cache.root / "baselines" / f"{first.key}.json"
     path.write_text('{"format": 1, "key": "' + first.key + '", "outcomes": {"unit": {')   # truncated
-    env.fake.then(Behave(), report())
+    env.fake.then(*probe())
     again = go(env)
     assert not again.from_cache
     assert json.loads(path.read_text())["key"] == first.key          # replaced by a valid entry
 
 
 def test_entry_with_the_wrong_key_or_checks_is_not_used(env):
-    env.fake.then(Behave(), report())
+    env.fake.then(*probe())
     first = go(env)
     path = env.cache.root / "baselines" / f"{first.key}.json"
     doc = json.loads(path.read_text())
     doc["key"] = "0" * 64
     path.write_text(json.dumps(doc))
-    env.fake.then(Behave(), report())
+    env.fake.then(*probe())
     assert not go(env).from_cache
 
 
@@ -135,14 +144,14 @@ def test_symlinked_cache_location_is_refused(env, tmp_path):
     elsewhere.mkdir()
     env.cache.root.mkdir(parents=True)
     os.symlink(elsewhere, env.cache.root / "baselines")
-    env.fake.then(Behave(), report())
+    env.fake.then(*probe())
     with pytest.raises(safefs.UnsafePathError):
         go(env)
     assert list(elsewhere.iterdir()) == []
 
 
 def test_no_leftover_temp_files_in_the_cache(env):
-    env.fake.then(Behave(), report())
+    env.fake.then(*probe())
     go(env)
     assert [p.name for p in (env.cache.root / "baselines").iterdir() if p.name.endswith(".tmp")] == []
 
@@ -202,3 +211,94 @@ def test_tool_version_reads_the_sbx_version_line():
     assert SbxAdapter(fake).tool_version().startswith("sbx version v0.57.0")
     fake.version_rc = 1
     assert SbxAdapter(fake).tool_version() == ""
+
+
+# -- S11: the adaptive probe ---------------------------------------------------------
+
+def varied(n):
+    """A report whose ids differ between runs: ``a::ok`` plus one id that changes each time."""
+    body = (b'<testsuite><testcase classname="a" name="ok"/><testcase classname="a" name="v%d"/></testsuite>' % n)
+    return Behave(seconds=2.0 + n, effect=lambda vm: vm.files.__setitem__("/tmp/harness-out/unit.xml", ("file", body)))
+
+
+def test_a_steady_check_stops_at_two_runs_and_stores_the_stable_set(env):
+    env.fake.then(*probe(2))
+    res = go(env)
+    out = res.outcomes["unit"]
+    assert out.runs == 2 and not out.unstable
+    assert {t.id for t in out.tests} == {"a::ok", "a::old_fail"}
+    assert len(creates(env.fake)) == 2 and not env.fake.vms                 # a fresh VM per run, both destroyed
+
+
+def test_disagreement_triggers_a_third_run_and_records_the_unstable_ids(env):
+    big = b"<testsuite>" + b"".join(b'<testcase classname="s" name="t%d"/>' % i for i in range(30)) + b"%s</testsuite>"
+
+    def run_n(n):
+        body = big % (b'<testcase classname="a" name="v%d"/>' % n)
+        return Behave(seconds=1.0 * n, effect=lambda vm: vm.files.__setitem__("/tmp/harness-out/unit.xml", ("file", body)))
+    env.fake.then(Behave(), run_n(1), Behave(), run_n(2), Behave(), run_n(3))
+    res = go(env)
+    out = res.outcomes["unit"]
+    assert out.runs == 3 and {u.id for u in out.unstable} == {"a::v1", "a::v2", "a::v3"}
+    assert out.duration == pytest.approx(3.0)                                # the longest run
+    assert len(creates(env.fake)) == 3
+
+
+def test_the_cap_is_respected(env):
+    spec = CheckSpec(id="unit", junit="unit.xml", stability=Stability(max_runs=2))
+    env.checks = [RunnableCheck(spec, "pytest")]
+    big = b"<testsuite>" + b"".join(b'<testcase classname="s" name="t%d"/>' % i for i in range(40)) + b"%s</testsuite>"
+    mk = lambda n: Behave(effect=lambda vm: vm.files.__setitem__(
+        "/tmp/harness-out/unit.xml", ("file", big % (b'<testcase classname="a" name="v%d"/>' % n))))
+    env.fake.then(Behave(), mk(1), Behave(), mk(2), Behave(), mk(3))
+    res = go(env)
+    assert res.outcomes["unit"].runs == 2 and len(creates(env.fake)) == 2
+
+
+def test_an_unstable_check_escalates_and_writes_no_cache_entry(env):
+    from harness.gate.baseline import BaselineUnstable
+    env.fake.then(Behave(), varied(1), Behave(), varied(2), Behave(), varied(3))
+    with pytest.raises(BaselineUnstable, match="unit"):
+        go(env)
+    assert not list(env.cache.root.glob("baselines/*.json")) and not env.fake.vms
+
+
+def test_a_threshold_override_lets_it_through(env):
+    env.checks = [RunnableCheck(CheckSpec(id="unit", junit="unit.xml", stability=Stability(unstable_threshold=0.9)), "pytest")]
+    env.fake.then(Behave(), varied(1), Behave(), varied(2), Behave(), varied(3))
+    assert go(env).outcomes["unit"].unstable
+
+
+def test_an_exit_only_check_runs_once(env):
+    env.checks = [RunnableCheck(CheckSpec(id="lint"), "ruff .")]
+    env.fake.then(Behave(), Behave())
+    res = go(env)
+    assert res.outcomes["lint"].runs == 1 and len(creates(env.fake)) == 1
+
+
+def test_the_cache_key_changes_with_the_stability_settings(env):
+    env.fake.then(*probe(2))
+    go(env)
+    env.checks = [RunnableCheck(CheckSpec(id="unit", junit="unit.xml", stability=Stability(max_runs=4)), "pytest")]
+    env.fake.calls.clear()
+    env.fake.then(*probe(2))
+    assert not go(env).from_cache and creates(env.fake)
+
+
+def test_an_entry_from_an_older_format_is_ignored(env):
+    env.fake.then(*probe(2))
+    first = go(env)
+    path = env.cache.root / "baselines" / f"{first.key}.json"
+    doc = json.loads(path.read_text())
+    doc["format"] = 1
+    path.write_text(json.dumps(doc))
+    env.fake.then(*probe(2))
+    assert not go(env).from_cache
+
+
+def test_the_cache_round_trips_the_stable_set_and_unstable_ids(env):
+    env.fake.then(Behave(), varied(1), Behave(), varied(2), Behave(), varied(3))
+    env.checks = [RunnableCheck(CheckSpec(id="unit", junit="unit.xml", stability=Stability(unstable_threshold=0.9)), "pytest")]
+    first = go(env)
+    again = go(env)
+    assert again.from_cache and again.outcomes == first.outcomes

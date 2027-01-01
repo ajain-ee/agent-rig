@@ -29,8 +29,6 @@ class TestStatus(str, Enum):
     FAILED = "failed"
     ERROR = "error"
     SKIPPED = "skipped"
-    XFAIL = "xfail"
-    XPASS = "xpass"
 
 
 FAILING_STATUSES = frozenset({TestStatus.FAILED, TestStatus.ERROR})
@@ -47,6 +45,7 @@ class GateStatus(str, Enum):
     RED = "red"
     ESCALATE_INFRA = "escalate-infra"
     ESCALATE_NO_CHECKS = "escalate-no-checks"
+    ESCALATE_UNSTABLE = "escalate-unstable"
 
 
 class Severity(str, Enum):
@@ -63,6 +62,9 @@ class FindingKind(str, Enum):
     NOT_EVALUABLE = "not-evaluable"
     ZERO_TESTS = "zero-tests"
     BASELINE_STILL_FAILING = "baseline-still-failing"
+    CHECK_BROKEN = "check-broken"
+    UNSTABLE_TESTS = "unstable-tests"
+    NO_OP_CHECK = "no-op-check"
 
 
 @dataclass(frozen=True)
@@ -73,6 +75,13 @@ class TestResult:
     status: TestStatus
     file: str | None = None
     message: str | None = None
+    count: int = 1                     # instances of this id in the report
+    failed_count: int = -1             # failed instances; a negative value means "from the status"
+
+    def __post_init__(self) -> None:
+        if self.failed_count < 0:
+            object.__setattr__(self, "failed_count",
+                               self.count if self.status in FAILING_STATUSES else 0)
 
 
 @dataclass(frozen=True)
@@ -96,17 +105,46 @@ class Unparseable:
     reason: str
 
 
+DEFAULT_MIN_RUNS = 2
+DEFAULT_MAX_RUNS = 3
+DEFAULT_UNSTABLE_THRESHOLD = 0.20
+HARD_MAX_RUNS = 5
+
+
 @dataclass(frozen=True)
-class CheckSpec:
-    """A check declaration. S1's policy loader produces this."""
+class Stability:
+    """Baseline probe settings for one check (spec: baseline-stability)."""
+
+    min_runs: int = DEFAULT_MIN_RUNS
+    max_runs: int = DEFAULT_MAX_RUNS
+    unstable_threshold: float = DEFAULT_UNSTABLE_THRESHOLD
+
+
+@dataclass(frozen=True)
+class UnstableTest:
+    """A baseline test that did not agree across probe runs."""
 
     id: str
-    junit: str | None = None
+    seen: tuple[str, ...] = ()         # statuses seen, or "absent" for a run without it
+    flips: int = 1
+
+
+@dataclass(frozen=True)
+class CheckSpec:
+    """A check declaration. S1's policy loader produces this.
+
+    ``junit`` is a plain file name in ``$HARNESS_OUT``, or a tuple of glob patterns
+    relative to the project root.
+    """
+
+    id: str
+    junit: str | tuple[str, ...] | None = None
     coverage: str | None = None
     has_run_subset: bool = False
     may_change: tuple[str, ...] = ()
     tier: int = 0
     hidden: bool = False
+    stability: Stability = Stability()
 
 
 @dataclass(frozen=True)
@@ -124,6 +162,9 @@ class CheckOutcome:
     tests: tuple[TestResult, ...] | None = None
     coverage: Coverage | None = None
     report_error: str | None = None
+    report_missing: bool = False              # a declared JUnit report was absent (not unparseable)
+    unstable: tuple[UnstableTest, ...] = ()   # baseline only: ids that did not agree across probe runs
+    runs: int = 1                             # baseline only: how many probe runs were made
 
 
 @dataclass(frozen=True)
@@ -154,6 +195,7 @@ class Evidence:
     run: dict[str, CheckOutcome]
     subset: dict[str, CheckOutcome] = field(default_factory=dict)
     secrets: tuple[str, ...] = ()
+    noop_checks: tuple[str, ...] = ()         # ids of checks whose command only does nothing
 
 
 @dataclass(frozen=True)

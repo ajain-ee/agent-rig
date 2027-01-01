@@ -312,3 +312,59 @@ def test_invalid_file_reports_errors(repo_factory):
 def test_empty_checks_list_is_declared_with_no_checks(repo_factory):
     res = load(repo_factory({".harness.yaml": "checks: []\n"}))
     assert res.kind == "declared" and res.policy.checks == ()
+
+
+# ---- S11: report patterns and stability ------------------------------------------------------
+
+def spec_of(text):
+    policy, errs = validate_policy(parse_yaml(text.encode()), "h")
+    assert not errs, errs
+    return policy.checks[0].spec
+
+
+def test_junit_accepts_a_list_of_root_relative_patterns():
+    s = spec_of("checks:\n  - id: unit\n    run: mvn test\n    reports: {junit: ['target/surefire-reports/TEST-*.xml']}\n")
+    assert s.junit == ("target/surefire-reports/TEST-*.xml",)
+
+
+def test_stability_defaults():
+    st = spec_of("checks:\n  - {id: a, run: x}\n").stability
+    assert (st.min_runs, st.max_runs, st.unstable_threshold) == (2, 3, 0.20)
+
+
+def test_stability_keys_are_read():
+    st = spec_of("checks:\n  - id: a\n    run: x\n    stability: {max_runs: 4, unstable_threshold: 0.3}\n").stability
+    assert (st.min_runs, st.max_runs, st.unstable_threshold) == (2, 4, 0.3)
+
+
+@pytest.mark.parametrize("pattern", ["/abs/TEST-*.xml", "../x/*.xml", "a/../b/*.xml", "target/", "pom.xml", "*.xml",
+                                     ".github/workflows/*.xml", "vendor/*.xml", "a//b.xml"])
+def test_unsafe_report_patterns_are_rejected(pattern):
+    errs = errors_of(f"checks:\n  - id: unit\n    run: x\n    reports: {{junit: ['{pattern}']}}\n")
+    assert any("checks[0].reports.junit[0]" in e and "unit" in e for e in errs), (pattern, errs)
+
+
+def test_a_pattern_matching_a_repo_protected_path_is_rejected():
+    errs = errors_of("protected: ['gen/']\nchecks:\n  - {id: u, run: x, reports: {junit: ['gen/out/*.xml']}}\n")
+    assert any("protected" in e for e in errs)
+
+
+@pytest.mark.parametrize("stab,key", [
+    ("{max_runs: 9}", "max_runs"), ("{min_runs: 4, max_runs: 3}", "min_runs"),
+    ("{unstable_threshold: 1.5}", "unstable_threshold"), ("{unstable_threshold: -0.1}", "unstable_threshold"),
+    ("{min_runs: 1}", "min_runs"), ("{colour: red}", "colour"), ("nope", "stability"),
+])
+def test_invalid_stability_values_name_the_key(stab, key):
+    errs = errors_of(f"checks:\n  - {{id: a, run: x, stability: {stab}}}\n")
+    assert any(f"checks[0].stability" in e and key in e for e in errs), errs
+
+
+def test_the_cap_error_names_the_cap():
+    assert any("cap of 5" in e for e in errors_of("checks:\n  - {id: a, run: x, stability: {max_runs: 9}}\n"))
+
+
+def test_stability_is_part_of_the_policy_hash(repo_factory):
+    a = repo_factory({".harness.yaml": GOOD})
+    b = repo_factory({".harness.yaml": GOOD + "    stability: {max_runs: 4}\n"})
+    assert load(a).policy.sha256 != load(b).policy.sha256
+    assert load(b).policy.checks[0].spec.stability.max_runs == 4

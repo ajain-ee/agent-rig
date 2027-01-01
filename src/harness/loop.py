@@ -199,6 +199,11 @@ def run_loop(adapter, repo: Path, run, policy, baseline: Mapping, injector, vm: 
             decide(n, "green", None, diff_size=diff_size)
             return finish(LoopOutcome(OUTCOME_GATED, None, f"the gate was green on iteration {n}", n, n,
                                       tuple(history), record))
+        if status is GateStatus.ESCALATE_UNSTABLE:
+            reason = g.result.reason or status.value
+            history.append(f"{n}: gate {status.value}: {reason}")
+            decide(n, "escalate", "unstable-check", gate=status.value)
+            return finish(_escalate("unstable-check", reason, n, history))
         if status is not GateStatus.RED:
             reason = g.result.reason or status.value
             history.append(f"{n}: gate {status.value}: {reason}")

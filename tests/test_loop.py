@@ -271,6 +271,14 @@ def test_a_gate_that_escalates_infra_is_infra(env):
     assert out.reason == "infra" and "report missing" in out.detail
 
 
+def test_a_gate_that_escalates_unstable_is_an_unstable_check_escalation(env):
+    env.patches = [env.good()]
+    env.gates = [SimpleNamespace(result=GateResult(GateStatus.ESCALATE_UNSTABLE, reason="unit: 6 of 10 unstable"),
+                                 intake=SimpleNamespace(restored=()))]
+    out = env.go()
+    assert out.outcome == "escalate" and out.reason == "unstable-check" and "6 of 10" in out.detail
+
+
 # -- limits -----------------------------------------------------------------------------------------------
 
 def test_turns_are_a_running_total_and_each_session_gets_the_remainder(env):

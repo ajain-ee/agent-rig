@@ -1,0 +1,94 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="nextest-run" tests="1366" skipped="0" failures="3" errors="0" uuid="c4c6bbaa-c820-4c21-abbd-97d8ad198fd3" timestamp="2026-12-31T21:25:33.483+05:30" time="1.261">
+    <testsuite name="globset" tests="351" skipped="0" errors="0" failures="0">
+        <testcase name="glob::tests::allow_unclosed_class_brace3" classname="globset" timestamp="2026-12-31T21:25:33.483+05:30" time="0.001" />
+        <testcase name="glob::tests::allow_unclosed_class_single" classname="globset" timestamp="2026-12-31T21:25:33.483+05:30" time="0.002" />
+        <testcase name="glob::tests::allow_unclosed_class_brace2" classname="globset" timestamp="2026-12-31T21:25:33.483+05:30" time="0.002" />
+        <testcase name="glob::tests::allow_unclosed_class_negated_empty" classname="globset" timestamp="2026-12-31T21:25:33.483+05:30" time="0.003" />
+        <testcase name="glob::tests::allow_unclosed_class_empty1" classname="globset" timestamp="2026-12-31T21:25:33.483+05:30" time="0.003" />
+        <testcase name="glob::tests::allow_unclosed_class_negated_unclosed" classname="globset" timestamp="2026-12-31T21:25:33.483+05:30" time="0.003" />
+        <testcase name="glob::tests::any2" classname="globset" timestamp="2026-12-31T21:25:33.485+05:30" time="0.002" />
+        <testcase name="glob::tests::allow_unclosed_class_many" classname="globset" timestamp="2026-12-31T21:25:33.483+05:30" time="0.003" />
+        <testcase name="glob::tests::any1" classname="globset" timestamp="2026-12-31T21:25:33.483+05:30" time="0.003" />
+        <testcase name="glob::tests::allow_unclosed_class_empty2" classname="globset" timestamp="2026-12-31T21:25:33.483+05:30" time="0.004" />
+        <testcase name="glob::tests::allow_unclosed_class_brace1" classname="globset" timestamp="2026-12-31T21:25:33.483+05:30" time="0.004" />
+        <testcase name="glob::tests::basename_trailing_separator" classname="globset" timestamp="2026-12-31T21:25:33.486+05:30" time="0.002" />
+        <testcase name="glob::tests::basename_class" classname="globset" timestamp="2026-12-31T21:25:33.485+05:30" time="0.003" />
+        <testcase name="glob::tests::class_excludes_separator" classname="globset" timestamp="2026-12-31T21:25:33.486+05:30" time="0.002" />
+        <testcase name="glob::tests::basename_empty" classname="globset" timestamp="2026-12-31T21:25:33.486+05:30" time="0.003" />
+        <testcase name="glob::tests::basename_negated_class" classname="globset" timestamp="2026-12-31T21:25:33.486+05:30" time="0.003" />
+        <testcase name="glob::tests::basename_class_miss" classname="globset" timestamp="2026-12-31T21:25:33.485+05:30" time="0.004" />
+        <testcase name="glob::tests::class_excludes_separator_range" classname="globset" timestamp="2026-12-31T21:25:33.486+05:30" time="0.003" />
+        <testcase name="glob::tests::class_includes_separator" classname="globset" timestamp="2026-12-31T21:25:33.487+05:30" time="0.003" />
+        <testcase name="glob::tests::cls1" classname="globset" timestamp="2026-12-31T21:25:33.488+05:30" time="0.002" />
+        <testcase name="glob::tests::cls11" classname="globset" timestamp="2026-12-31T21:25:33.489+05:30" time="0.002" />
+        <testcase name="glob::tests::cls10" classname="globset" timestamp="2026-12-31T21:25:33.489+05:30" time="0.002" />
+        <testcase name="glob::tests::basename_parent_component" classname="globset" timestamp="2026-12-31T21:25:33.486+05:30" time="0.005" />
+        <testcase name="glob::tests::cls13" classname="globset" timestamp="2026-12-31T21:25:33.489+05:30" time="0.002" />
+        <testcase name="glob::tests::class_literal_separator" classname="globset" timestamp="2026-12-31T21:25:33.487+05:30" time="0.004" />
+        <testcase name="glob::tests::cls14" classname="globset" timestamp="2026-12-31T21:25:33.490+05:30" time="0.002" />
+        <testcase name="glob::tests::class_separator_range" classname="globset" timestamp="2026-12-31T21:25:33.489+05:30" time="0.003" />
+        <testcase name="glob::tests::cls16" classname="globset" timestamp="2026-12-31T21:25:33.491+05:30" time="0.002" />
+        <testcase name="glob::tests::cls17" classname="globset" timestamp="2026-12-31T21:25:33.491+05:30" time="0.002" />
+        <testcase name="glob::tests::cls12" classname="globset" timestamp="2026-12-31T21:25:33.489+05:30" time="0.003" />
+        <testcase name="glob::tests::cls2" classname="globset" timestamp="2026-12-31T21:25:33.491+05:30" time="0.003" />
+        <testcase name="glob::tests::cls20" classname="globset" timestamp="2026-12-31T21:25:33.492+05:30" time="0.002" />
+        <testcase name="glob::tests::cls15" classname="globset" timestamp="2026-12-31T21:25:33.490+05:30" time="0.004" />
+        <testcase name="glob::tests::cls19" classname="globset" timestamp="2026-12-31T21:25:33.491+05:30" time="0.003" />
+        <testcase name="glob::tests::cls3" classname="globset" timestamp="2026-12-31T21:25:33.492+05:30" time="0.002" />
+        <testcase name="glob::tests::cls21" classname="globset" timestamp="2026-12-31T21:25:33.492+05:30" time="0.002" />
+        <testcase name="glob::tests::cls18" classname="globset" timestamp="2026-12-31T21:25:33.491+05:30" time="0.004" />
+        <testcase name="glob::tests::cls5" classname="globset" timestamp="2026-12-31T21:25:33.494+05:30" time="0.001" />
+        <testcase name="glob::tests::cls4" classname="globset" timestamp="2026-12-31T21:25:33.493+05:30" time="0.003" />
+        <testcase name="glob::tests::cls6" classname="globset" timestamp="2026-12-31T21:25:33.493+05:30" time="0.004" />
+        </testsuite>
+    <testsuite name="grep-cli" tests="27" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="grep-matcher" tests="27" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="grep-matcher::integration" tests="10" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="grep-pcre2" tests="4" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="grep-printer" tests="112" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="grep-regex" tests="26" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="grep-searcher" tests="82" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="ignore" tests="217" skipped="0" errors="0" failures="3">
+        <testcase name="dir::tests::absolute_parent" classname="ignore" timestamp="2026-12-31T21:25:33.726+05:30" time="0.003" />
+        <testcase name="dir::tests::absolute_parent_matchers_are_cached_across_roots" classname="ignore" timestamp="2026-12-31T21:25:33.727+05:30" time="0.003">
+            <failure message="thread 'dir::tests::absolute_parent_matchers_are_cached_across_roots' (7976) panicked at crates/ignore/src/dir.rs:1556:9" type="test failure with exit code 101">thread 'dir::tests::absolute_parent_matchers_are_cached_across_roots' (7976) panicked at crates/ignore/src/dir.rs:1556:9:
+assertion failed: tests.matched("build", true).is_ignore()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            </testcase>
+        <testcase name="dir::tests::multi_root_custom_ignore_order_independent" classname="ignore" timestamp="2026-12-31T21:25:33.736+05:30" time="0.017">
+            <failure message="2 errors occurred executing test" type="test abort">2 errors occurred executing test:
+* process aborted with signal 6 (SIGABRT)
+* thread 'dir::tests::multi_root_custom_ignore_order_independent' (8013) panicked at /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core/src/panicking.rs:233:5:
+  panic in a destructor during cleanup
+  thread caused non-unwinding panic. aborting.
+</failure>
+            </testcase>
+        <testcase name="incremental::tests::parent_loading_can_be_disabled" classname="ignore" timestamp="2026-12-31T21:25:33.802+05:30" time="0.003" />
+        <testcase name="incremental::tests::respects_git_repository_boundaries" classname="ignore" timestamp="2026-12-31T21:25:33.804+05:30" time="0.002" />
+        <testcase name="incremental::tests::multiple_roots_keep_their_own_context" classname="ignore" timestamp="2026-12-31T21:25:33.801+05:30" time="0.011">
+            <failure message="2 errors occurred executing test" type="test abort">2 errors occurred executing test:
+* process aborted with signal 6 (SIGABRT)
+* thread 'incremental::tests::multiple_roots_keep_their_own_context' (8259) panicked at /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core/src/panicking.rs:233:5:
+  panic in a destructor during cleanup
+  thread caused non-unwinding panic. aborting.
+</failure>
+            </testcase>
+        <testcase name="walk::tests::same_file_system" classname="ignore" timestamp="2026-12-31T21:25:33.843+05:30" time="0.007" />
+        </testsuite>
+    <testsuite name="ignore::gitignore_matched_path_or_any_parents_tests" tests="5" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="ignore::gitignore_skip_bom" tests="1" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="ripgrep::integration" tests="386" skipped="0" errors="0" failures="0">
+        </testsuite>
+    <testsuite name="ripgrep::bin/rg" tests="118" skipped="0" errors="0" failures="0">
+        </testsuite>
+</testsuites>

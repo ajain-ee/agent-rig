@@ -12,9 +12,10 @@ In S1 a successful run ends with outcome `started` and no verdict; S3 to S7 repl
 - `infer_checks(repo, base_sha, task_may_change) -> Policy | None` (only when kind is `absent`).
 - `Policy`: `source` (declared or inferred), `sha256`, `checks`, `install`, `root`, `network_registries`, `protected`, `generated`, `may_change`, plus validated but unused keys `sandbox`, `paths`, `sensors`. S5 acts on `checks`, `may_change`, `install`, `root`, `network_registries`, `protected`, `generated`.
 - `install`: one command string, run whole inside the network window (so it may also `docker pull`). `root`: relative project directory, default `.`, no `..`, no absolute path; the whole repo is still copied into the VM. `network.registries` entries must be plain `host[:port]` (they are passed to `sbx policy allow`).
-- `PolicyCheck`: `spec` (the unchanged S2 `CheckSpec`), `run`, `run_subset`, `source`. `spec.may_change` is already merged from repo, task and check.
+- Per-check `stability: {min_runs, max_runs, unstable_threshold}` (defaults 2, 3, 0.20; both run counts at least 2, `max_runs` at most 5, `min_runs` not above `max_runs`, threshold 0 to 1) is carried on `CheckSpec.stability`. The policy hash covers the policy bytes, so it covers these keys.
+- `PolicyCheck`: `spec` (the S2 `CheckSpec`), `run`, `run_subset`, `source`. `spec.may_change` is already merged from repo, task and check.
 - Policy and manifests are read from the base commit. The working tree is never a source of policy.
-- Unknown keys at any level, duplicate keys, aliases, anchors and explicit tags are errors. Report file names (`junit`, `coverage`) must be plain file names. Check ids match `[A-Za-z0-9][A-Za-z0-9_.-]*`.
+- Unknown keys at any level, duplicate keys, aliases, anchors and explicit tags are errors. `reports.coverage` must be a plain file name. `reports.junit` is a plain file name (in `$HARNESS_OUT`) or a list of glob patterns relative to the project root; a pattern may not start with `/`, contain `..` or a backslash, name a directory, or match a protected path (the default list plus `protected`). Check ids match `[A-Za-z0-9][A-Za-z0-9_.-]*`.
 - YAML 1.1 reads `off` and `on` as booleans; `sensors.mutation` and `sensors.semgrep` are normalised back to `"off"` / `"on"`.
 - **Policy hash:** sha256 of the exact bytes from `git show`. Inferred policies hash the `id<TAB>command` lines. S5 includes it in the baseline cache key.
 
@@ -23,7 +24,7 @@ Fixed table in `inference.INFERENCE_TABLE`. They have no reports and no `run_sub
 When `pyproject.toml` and a regular-file `uv.lock` exist at base, the inferred policy has `install: uv sync --frozen`, `network.registries` of `pypi.org` and `files.pythonhosted.org` (without them the install window never opens and the install gets a 403 under `deny-all`; found by a real run on 2026-12-30, fixed in `s8-doctor-and-init`) and the pytest check is `uv run --no-sync pytest -q` (the network is closed after the install, and plain `uv run` would re-sync). Without a lockfile: no install, `uv run pytest -q`. A lockfile that needs private sources fails the baseline install, so such a repo needs a declared `install`. Inference always uses `root: .`.
 
 ## Escalation reasons added or used by S1
-`no-checks` (nothing inferable, or `checks: []`) and **`bad-policy`** (new; policy exists but is unreadable or invalid).
+`no-checks` (nothing inferable, or `checks: []`), **`unstable-check`** (S11: too many baseline tests flip between identical runs) and **`bad-policy`** (new; policy exists but is unreadable or invalid).
 
 ## Run store
 Root: `$HARNESS_HOME` or `~/.harness`. Folder: `<root>/runs/<id>/`, mode 0700; files 0600.

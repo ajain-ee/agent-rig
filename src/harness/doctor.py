@@ -360,7 +360,7 @@ def baseline_layer(facts: RepoFacts, prior: Sequence[Line], ctx: SetupContext, s
                    baseline_fn=None, adapter=None) -> tuple[list[Line], "object | None"]:
     """Run the real baseline. Returns the lines and the run folder (None when the layer was skipped)."""
     from . import runstore
-    from .gate.baseline import BaselineCache, BaselineInfra, run_baseline
+    from .gate.baseline import BaselineCache, BaselineInfra, BaselineUnstable, run_baseline
     from .gate.gate import runnable_checks
     from .sandbox.base import SandboxError, require
     from .sandbox.sbx import SbxAdapter
@@ -386,6 +386,11 @@ def baseline_layer(facts: RepoFacts, prior: Sequence[Line], ctx: SetupContext, s
         lines.append(_line("baseline", "install" if install else "baseline", Status.FAIL, printable(exc.reason, 900),
                            "add the hosts named above to network.registries, or vendor the dependency" if install
                            else "fix the check so it can run at the base commit and write its report"))
+        return lines, run
+    except BaselineUnstable as exc:
+        lines.append(_line("baseline", "stability", Status.FAIL, printable(exc.reason, 900),
+                           "serialise or repair the flipping tests (for example `go test -p 1`), or raise "
+                           "`stability.unstable_threshold` for this check"))
         return lines, run
     except SandboxError as exc:
         lines.append(_line("baseline", "baseline", Status.FAIL, f"the sandbox failed: {printable(exc, 300)}",

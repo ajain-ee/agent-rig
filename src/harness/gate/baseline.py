@@ -1,7 +1,11 @@
 """The baseline: the policy's checks on the base commit, cached by what can change them (design D8).
 
-Key: base SHA, policy hash, install command, hidden-checks hash and tool versions. A baseline that
-is infra (a missing report, a failed install, a dead or timed-out run) is never cached.
+Key: base SHA, policy hash, install command, hidden-checks hash, tool versions, the stability settings of every
+check and a format version. A baseline that is infra (a missing report, a failed install, a dead or timed-out run)
+or unstable (too many tests flip between identical runs) is never cached.
+
+Each check with per-test evidence is run at least twice, each run in a fresh VM, and the baseline keeps the stable
+set (ids whose status and counts agree in every run) and the list of unstable ids (design D1 to D3).
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ from ..policy import Policy
 from ..runstore import Run
 from ..sandbox.base import SandboxAdapter, sandbox_name, sandbox_session
 from ..verdict.engine import judge
+from ..verdict.stability import needs_more_runs, stable_set, unstable_reason
 from ..verdict.types import CheckOutcome, Evidence, GateStatus, RunState, from_jsonable, to_jsonable
 from .checks import RunnableCheck, outcomes, run_checks
 from .intake import materialize_commit
@@ -27,11 +32,19 @@ from .prepare import PrepareSpec, classify_install, prepare
 
 HIDDEN_NONE = "none"          # hidden checks do not exist yet; a fixed value in the key
 CACHE_DIR = "baselines"
-FORMAT = 1
+FORMAT = 2                    # 1: one run per check; 2: stable set and unstable ids
 
 
 class BaselineInfra(Exception):
     """The baseline cannot be trusted or built. The run ends ``ESCALATE(infra)``; nothing is cached."""
+
+    def __init__(self, reason: str):
+        self.reason = reason
+        super().__init__(reason)
+
+
+class BaselineUnstable(Exception):
+    """Too many of a check's baseline tests flip between identical runs. The run ends ``ESCALATE(unstable-check)``."""
 
     def __init__(self, reason: str):
         self.reason = reason
@@ -46,6 +59,7 @@ class KeyParts:
     hidden_hash: str
     tool_versions: str
     root: str = "."
+    stability: str = ""
 
     def key(self) -> str:
         blob = json.dumps({"v": FORMAT, **self.__dict__}, sort_keys=True, separators=(",", ":"))
@@ -53,8 +67,15 @@ class KeyParts:
 
 
 def baseline_key(base_sha: str, policy_hash: str, install: str | None, tool_versions: str, *,
-                 hidden_hash: str = HIDDEN_NONE, root: str = ".") -> KeyParts:
-    return KeyParts(base_sha, policy_hash, install, hidden_hash, tool_versions, root)
+                 hidden_hash: str = HIDDEN_NONE, root: str = ".", stability: str = "") -> KeyParts:
+    return KeyParts(base_sha, policy_hash, install, hidden_hash, tool_versions, root, stability)
+
+
+def stability_part(checks: Sequence[RunnableCheck]) -> str:
+    """The probe settings of every check, as one stable string for the cache key."""
+    return json.dumps({c.spec.id: [c.spec.stability.min_runs, c.spec.stability.max_runs,
+                                   c.spec.stability.unstable_threshold] for c in checks},
+                      sort_keys=True, separators=(",", ":"))
 
 
 class BaselineCache:
@@ -104,7 +125,8 @@ class BaselineResult:
 def run_baseline(adapter: SandboxAdapter, repo: Path, run: Run, policy: Policy, checks: Sequence[RunnableCheck],
                  cache: BaselineCache, *, tool_versions: str,
                  on_event: Callable[..., None] | None = None) -> BaselineResult:
-    parts = baseline_key(run.base_sha, policy.sha256, policy.install, tool_versions, root=policy.root)
+    parts = baseline_key(run.base_sha, policy.sha256, policy.install, tool_versions, root=policy.root,
+                         stability=stability_part(checks))
     key = parts.key()
     emit = on_event or run.log
     cached = cache.get(parts)
@@ -115,7 +137,6 @@ def run_baseline(adapter: SandboxAdapter, repo: Path, run: Run, policy: Policy, 
 
     emit("baseline.started", key=key)
     got = _run_in_vm(adapter, repo, run, policy, checks, emit)
-    _refuse_infra(checks, got)
     cache.put(parts, got)
     _store_in_run(run, key, parts, got)
     emit("baseline.ended", key=key, checks=sorted(got))
@@ -123,19 +144,57 @@ def run_baseline(adapter: SandboxAdapter, repo: Path, run: Run, policy: Policy, 
 
 
 def _run_in_vm(adapter, repo, run, policy, checks, emit) -> dict[str, CheckOutcome]:
+    """The adaptive probe: round 1 runs every check; later rounds run only the checks whose runs still disagree."""
     spec = PrepareSpec(install=policy.install, root=policy.root, registries=policy.network_registries)
+    runs: dict[str, list[CheckOutcome]] = {c.spec.id: [] for c in checks}
+    pending = list(checks)
     with tempfile.TemporaryDirectory(prefix="harness-base-") as tmp:
         tree = Path(tmp) / "tree"
         tree.mkdir(mode=0o700)
         materialize_commit(repo, run.base_sha, tree)
-        with sandbox_session(adapter, sandbox_name(run.run_id, "baseline")) as handle:
-            prep = prepare(adapter, handle, tree, spec)
-            verdict = classify_install("baseline", False, prep.install, prep.blocked_hosts)
-            if verdict.kind != "ok":
-                raise BaselineInfra(f"baseline install failed: {verdict.reason}")
-            ran = run_checks(adapter, prep.handle, checks, workdir=spec.workdir, on_event=emit,
-                             event="baseline.check")
-            return outcomes(ran)
+        round_no = 0
+        while pending:
+            round_no += 1
+            role_n = None if round_no == 1 else round_no
+            with sandbox_session(adapter, sandbox_name(run.run_id, "baseline", role_n)) as handle:
+                prep = prepare(adapter, handle, tree, spec)
+                verdict = classify_install("baseline", False, prep.install, prep.blocked_hosts)
+                if verdict.kind != "ok":
+                    raise BaselineInfra(f"baseline install failed: {verdict.reason}")
+                ran = run_checks(adapter, prep.handle, pending, workdir=spec.workdir, on_event=emit,
+                                 event="baseline.check")
+            got = outcomes(ran)
+            _refuse_infra(pending, got)
+            for c in pending:
+                runs[c.spec.id].append(got[c.spec.id])
+            pending = [c for c in pending if _wants_more(runs[c.spec.id], c)]
+            if pending:
+                emit("baseline.probe", round=round_no + 1, checks=[c.spec.id for c in pending])
+    return {c.spec.id: _merge(c, runs[c.spec.id]) for c in checks}
+
+
+def _wants_more(got: Sequence[CheckOutcome], check: RunnableCheck) -> bool:
+    """Only a check with per-test evidence has ids to compare; an exit-code-only check runs once."""
+    if any(o.tests is None for o in got):
+        return False
+    return needs_more_runs([o.tests for o in got], check.spec.stability)  # type: ignore[misc]
+
+
+def _merge(check: RunnableCheck, got: Sequence[CheckOutcome]) -> CheckOutcome:
+    """One baseline outcome from the probe runs: the stable tests, the unstable ids, the longest duration."""
+    last = got[-1]
+    durations = [o.duration for o in got if o.duration is not None]
+    duration = max(durations) if durations else None
+    if any(o.tests is None for o in got):
+        return CheckOutcome(last.check_id, last.exit_code, last.run_state, duration, None, last.coverage,
+                            last.report_error, last.report_missing)
+    ss = stable_set([o.tests for o in got])  # type: ignore[misc]
+    spec = check.spec
+    text = unstable_reason(spec.id, ss.share, ss.unstable, ss.total, spec.stability.unstable_threshold)
+    if text:
+        raise BaselineUnstable(text)
+    return CheckOutcome(last.check_id, last.exit_code, last.run_state, duration, ss.stable, last.coverage,
+                        last.report_error, last.report_missing, ss.unstable, len(got))
 
 
 def _refuse_infra(checks: Sequence[RunnableCheck], got: Mapping[str, CheckOutcome]) -> None:

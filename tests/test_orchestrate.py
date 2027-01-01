@@ -127,3 +127,15 @@ def test_an_unreadable_policy_log_never_fails_the_run(env, monkeypatch):
     assert out.outcome == "gated"
     doc = json.loads((run.path / "network.json").read_text())
     assert "entries" not in doc and "sbx policy log failed" in doc["error"]
+
+
+def test_an_unstable_baseline_ends_escalate_unstable_check(env, monkeypatch):
+    from harness.gate.baseline import BaselineUnstable
+    repo, run, fake, adapter, pol, home = env
+
+    def unstable(*a, **k):
+        raise BaselineUnstable("unit: 6 of 10 baseline tests are unstable")
+    stub_world(monkeypatch, lambda *a, **k: pytest.fail("no loop"))
+    monkeypatch.setattr(orchestrate, "run_baseline", unstable)
+    out = orchestrate.execute(run, pol, "task", (), repo, home, adapter=adapter)
+    assert out.outcome == "escalate" and out.reason == "unstable-check" and "unit" in out.detail
